@@ -6,6 +6,7 @@ import json
 import logging
 import logging.handlers
 import resource
+import sys
 import shutil
 import signal
 import time
@@ -34,7 +35,7 @@ def atomic(path, obj):
 def resources():
     r = resource.getrusage(resource.RUSAGE_SELF)
     return dict(
-        cpu_s=r.ru_utime + r.ru_stime, peak_rss_kib=r.ru_maxrss, utc_ns=time.time_ns()
+        cpu_s=r.ru_utime + r.ru_stime, peak_rss_kib=r.ru_maxrss // (1024 if sys.platform == "darwin" else 1), utc_ns=time.time_ns()
     )
 
 

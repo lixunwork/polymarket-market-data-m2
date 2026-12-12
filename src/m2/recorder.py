@@ -11,6 +11,15 @@ from .storage import Store, MAX_PAYLOAD, DEFAULT_PAYLOAD
 
 class RecordingStopped(RuntimeError): pass
 
+def boot_id():
+    if sys.platform == "darwin":
+        import subprocess
+        identity = subprocess.check_output(
+            ["/usr/sbin/sysctl", "-n", "kern.bootsessionuuid"], text=True, timeout=3)
+        return str(uuid.UUID(identity.strip()))
+    return Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+
+
 class Recorder:
     def __init__(self, root, *, reserve_bytes=30*1024**3, queue_records=4096,
                  queue_bytes=64*1024**2, batch_records=2000, batch_bytes=8*1024**2,
@@ -19,7 +28,7 @@ class Recorder:
             raise ValueError('invalid bounds')
         self.store = Store(root,reserve_bytes=reserve_bytes,hook=hook,codec=codec)
         self.session = uuid.uuid4().hex
-        self.boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        self.boot = boot_id()
         self.store.start_session(self.session,self.boot)
         self.q = queue.Queue(maxsize=queue_records)
         self.q_limit = queue_bytes
