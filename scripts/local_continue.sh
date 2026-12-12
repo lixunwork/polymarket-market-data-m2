@@ -14,7 +14,7 @@ git rev-parse HEAD
 git archive HEAD | "${remote[@]}" "cd $dest && tar -xf -"
 envcmd=''
 if [[ -n "${M2_WHEELS:-}" ]]; then
-  (cd "$M2_WHEELS" && COPYFILE_DISABLE=1 tar -cf - ./*.whl) | "${remote[@]}" "cd $dest && mkdir wheels && tar -C wheels -xf -"
+  (cd "$M2_WHEELS" && COPYFILE_DISABLE=1 tar --no-xattrs -cf - ./*.whl) | "${remote[@]}" "cd $dest && mkdir wheels && tar -C wheels -xf -"
   envcmd='PIP_NO_INDEX=1 PIP_FIND_LINKS=wheels'
 fi
 "${remote[@]}" "cd $dest && mkdir -m 700 data diagnostics && $envcmd PIP_NO_CACHE_DIR=1 bash scripts/bootstrap.sh"
