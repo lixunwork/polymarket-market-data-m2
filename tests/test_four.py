@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib, json, sqlite3, unittest, tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -253,7 +254,7 @@ class Fourth(unittest.TestCase):
         self.assertEqual(q["frame_errors"]["delta without current snapshot"], 1)
         restored = process(self.raw, self.base / "derived")
         self.assertEqual(q["strict_events"], restored["strict_events"])
-        with sqlite3.connect(self.base / "derived/l1.sqlite") as db:
+        with closing(sqlite3.connect(self.base / "derived/l1.sqlite")) as db:
             self.assertEqual(
                 db.execute("select count(*) from intervals").fetchone()[0], 0
             )
@@ -313,3 +314,49 @@ class Fourth(unittest.TestCase):
             ],
             8,
         )
+
+    def test_core_roll_during_optional_paging_outage(self):
+        from m2.discovery import catalog, periods, Scout, roll_core, transitions
+        from m2.universe import feeds_from_plan
+
+        now = 1797061500
+        slugs = sorted(set(periods(now)) | set(periods(now + 300)))
+
+        def row(slug, i):
+            return dict(
+                conditionId=str(i),
+                clobTokenIds=[str(i * 2), str(i * 2 + 1)],
+                outcomes=["Up", "Down"],
+                slug=slug,
+                active=True,
+                closed=False,
+                enableOrderBook=True,
+                endDate="2027-01-01T00:00:00Z",
+            )
+
+        rows = [row(slug, i) for i, slug in enumerate(slugs)]
+        cfg = json.loads(Path("config/sony-phase4.json").read_text())
+        side = [dict(title="ETH levels", id="d", markets=[row("a", 50), row("b", 51)])]
+        old = catalog(rows, side, now * 10**9, cfg, Scout())
+        at = (now + 300) * 10**9
+        new = catalog(rows, [], at, cfg, Scout())
+        self.assertIsNone(roll_core(old, dict(new, missing_core=["btc"]), cfg, at))
+        self.assertIsNone(roll_core(old, new, dict(cfg, max_connections=1), at))
+        r = roll_core(old, new, cfg, at)
+        self.assertEqual(r["phase"], "core_roll")
+        self.assertEqual(r["plan"]["selected_conditions"], 10)
+        self.assertEqual(feeds_from_plan(old["plan"])[1], feeds_from_plan(r["plan"])[1])
+        self.assertEqual(r["plan"]["retained_observed_ns"], now * 10**9)
+        self.assertIsNone(roll_core(r, new, cfg, at))
+        changes = list(transitions(old["members"], r["members"], at))
+        self.assertEqual(
+            sorted(x["action"] for x in changes), ["exit", "exit", "join", "join"]
+        )
+
+    def test_boundary_refresh_is_bounded(self):
+        runtime = Runtime(
+            None, None, dict(discovery_seconds=20, separate_core=True), None
+        )
+        self.assertEqual(runtime.discovery_delay(590, 592), 9)
+        self.assertEqual(runtime.discovery_delay(590, 601), 1)
+        self.assertEqual(runtime.discovery_delay(602, 605), 20)

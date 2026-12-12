@@ -134,6 +134,7 @@ class Trace(Processor):
         self.active = {}
         self.quotes = C()
         self.reasons = C()
+        self.event_reasons = C()
         self.rest_attempts = {}
         self.control = []
         self.versions = C()
@@ -281,6 +282,7 @@ class Trace(Processor):
             self.traffic.record(p, events)
             error = self.poly.last_error
             mirror = self.count["mirror_mismatch"] > change
+            bad_tokens = set()
             for e in events:
                 name = e["event_type"]
                 self.schema[name].update(e)
@@ -297,11 +299,24 @@ class Trace(Processor):
                     continue
                 ids = {x["asset_id"] for x in e.get("price_changes", [e])}
                 touched.update(ids)
+                rejected = error or (
+                    mirror
+                    and any(
+                        self.poly.books[t].reason == "mirror mismatch"
+                        and self.poly.books[t].last_record_seq == seq
+                        for t in ids
+                    )
+                )
+                if rejected:
+                    bad_tokens.update(ids)
+                self.event_reasons[
+                    error or ("mirror mismatch" if rejected else "unproven continuity")
+                ] += 1
                 for t in ids:
                     visit = self.visits.get((conn, t))
                     if visit:
                         visit["events"] += 1
-                        if error or mirror:
+                        if rejected:
                             visit["rejected"] += 1
                         if (
                             name == "book"
@@ -311,7 +326,12 @@ class Trace(Processor):
                             visit["first_snapshot"] = seq
             if error or mirror:
                 self.bad.writerow(
-                    [seq, conn, error or "mirror mismatch", " ".join(sorted(touched))]
+                    [
+                        seq,
+                        conn,
+                        error or "mirror mismatch",
+                        " ".join(sorted(bad_tokens or touched)),
+                    ]
                 )
             checked = set()
             for e in reversed(events):
@@ -423,7 +443,24 @@ class Trace(Processor):
             )
             for t, s in sorted(bytoken.items())
         ]
+        if (
+            sum(self.event_reasons.values()) != q["strict_events"]["denominator"]
+            or self.event_reasons["unproven continuity"]
+            != q["strict_events"]["unchecked"]
+        ):
+            raise ValueError(self.event_reasons)
         markets = self.traffic.report()
+        confirmed = collections.defaultdict(set)
+        for x in self.visits.values():
+            if x["first_snapshot"]:
+                confirmed[x["condition"]].add(x["token"])
+        for x in markets:
+            k = x["condition"]
+            x["confirmed_tokens"] = len(confirmed[k])
+            if k in self.traffic.known and confirmed[k] != set(
+                self.traffic.known[k]["outcomes"]
+            ):
+                x["activity"] = "unconfirmed"
         if sum(x["ws_bytes"] for x in markets) != self.ws_bytes:
             raise ValueError("byte allocation")
         for name, rows in [
@@ -446,6 +483,7 @@ class Trace(Processor):
                 boot=self.boot,
                 quotes=dict(self.quotes),
                 epoch_ends=dict(self.reasons),
+                event_reasons=dict(self.event_reasons),
                 valid=valid,
                 strict="BLOCKED",
                 wire_hash_equal=sum(x["wire_hash_equal"] for x in self.checklog),

@@ -11,6 +11,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("root", type=Path)
     a.add_argument("config")
+    a.add_argument("--busy", action="store_true")
     a.add_argument("--checkpoint", action="store_true")
     a.add_argument("--seconds", type=int, choices=range(24, 121), default=48)
     a.add_argument("--pause", type=int, choices=range(4, 21), default=15)
@@ -69,16 +70,31 @@ def main():
         monitor = subprocess.Popen([sys.executable, "-m", "m2.monitor", str(root)])
         worker = tail()
         status = root / "derived/l1.json"
-        until(
-            lambda: (
-                status.exists()
-                and json.loads(status.read_text())["seq"] > 20
-                and (
-                    not args.checkpoint or json.loads(status.read_text())["last"] >= 10
-                )
-            ),
-            min(60, args.seconds - args.pause - 4),
-        )
+        previous = 0
+
+        def ready():
+            nonlocal previous
+            if not status.exists():
+                return False
+            state = json.loads(status.read_text())
+            if state["seq"] <= 20 or (args.checkpoint and state["last"] < 10):
+                return False
+            events = state["strict_events"]["denominator"]
+            fresh = events - previous
+            previous = events
+            return not args.busy or fresh >= 50
+
+        try:
+            until(ready, min(85, args.seconds - args.pause - 12))
+        except TimeoutError:
+            # No injection without evidence of a busy stream. Allow L0 to finish,
+            # preserve the failed check, and leave all records available for audit.
+            report["failure"] = "warm-up not established"
+            atomic(root / "warmup.json", report)
+            l0.communicate(timeout=args.seconds + 25)
+            if status.exists():
+                until(lambda: json.loads(status.read_text())["seq"] == count(), 40)
+            raise
         report.update(
             l0=l0.pid, l1=worker.pid, first_status=json.loads(status.read_text())
         )
@@ -115,12 +131,23 @@ def main():
                     report["stop_end_mono"],
                 ),
             ).fetchone()[0]
+            report["timed_ws_during_l1_stop"] = db.execute(
+                "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=? "
+                "AND recv_mono>=? AND fsync_mono<=? AND exchange_ms != '[]'",
+                (
+                    report["before"],
+                    report["after"],
+                    report["stop_start_mono"],
+                    report["stop_end_mono"],
+                ),
+            ).fetchone()[0]
         report["seconds"] = time.monotonic() - start
         atomic(root / "isolation.json", report)
         atomic(root / "audit.json", audit(root / "raw", full_verify=True))
         if not (
             report["after"] > report["before"]
             and report["ws_during_l1_stop"] > 0
+            and report["timed_ws_during_l1_stop"] > 0
             and report["exit"] == -9
             and report["l0_exit"] == report["clean_exit"] == 0
         ):

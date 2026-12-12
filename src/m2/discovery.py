@@ -293,3 +293,52 @@ def transitions(before, after, now):
             yield dict(
                 action="join", cid=cid, reason="selected pool " + m["pool"], market=m
             )
+
+
+def roll_core(previous, fresh, cfg, now):
+    """Use only a complete current A ladder. Preserve entire older side shards verbatim."""
+    core = fresh["members"]
+    if (
+        fresh["missing_core"]
+        or len(core) != 8
+        or {m["slug"] for m in core.values()} != set(periods(now // 10**9))
+        or any(m["pool"] != "A" or m["close_ns"] <= now for m in core.values())
+    ):
+        return None
+    plan = dict(fresh["plan"])
+    old = previous["members"] if previous else {}
+    keep = {c: m for c, m in old.items() if m["pool"] != "A"}
+    if old and (set(core) == set(old) - set(keep) or set(core).intersection(keep)):
+        return None
+    if keep:
+        past = previous["plan"]
+        side = [s for s in past["connections"] if set(s["conditions"]) <= keep.keys()]
+        if set().union(*(set(s["conditions"]) for s in side)) != set(keep):
+            return None
+        shards = plan["connections"] + side
+        if (
+            len(shards) > cfg["max_connections"]
+            or len(core) + len(keep) > cfg["condition_cap"]
+        ):
+            return None
+        plan.update(
+            connections=[dict(s, shard=i) for i, s in enumerate(shards)],
+            selected_conditions=len(core) + len(keep),
+            selected_groups=plan["selected_groups"]
+            + [g for g in past["selected_groups"] if g["pool"] != "A"],
+            retained_from=past["plan_id"],
+            retained_observed_ns=past.get(
+                "retained_observed_ns", past["observed_utc_ns"]
+            ),
+        )
+        plan.pop("plan_id")
+        plan["plan_id"] = hashlib.sha256(canonical(plan)).hexdigest()
+    return dict(
+        fresh,
+        members={**core, **keep},
+        plan=plan,
+        scouts=previous["scouts"] if previous else [],
+        more_pages=True,
+        fetch_complete_within_limit=False,
+        phase="core_roll" if old else "early_core",
+    )

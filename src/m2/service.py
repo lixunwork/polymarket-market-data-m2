@@ -12,7 +12,16 @@ import signal
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
-from .discovery import periods, catalog, core_url, page_url, transitions, Scout, CLOB
+from .discovery import (
+    roll_core,
+    periods,
+    catalog,
+    core_url,
+    page_url,
+    transitions,
+    Scout,
+    CLOB,
+)
 from .feeds import feed_specs, supervise_feed
 from .universe import feeds_from_plan
 from .recorder import Recorder
@@ -59,6 +68,7 @@ class Runtime:
     def __init__(self, rec, root, cfg, stop):
         self.rec, self.root, self.cfg, self.stop = rec, root, cfg, stop
         self.members = {}
+        self.selection = None
         self.scout = Scout()
         self.watch = []
         self.feeds = {}
@@ -195,6 +205,7 @@ class Runtime:
         for change in changes:
             self.record("membership", change)
         self.members = new
+        self.selection = result
         self.watch = result["scouts"]
         self.scout.prune(self.watch)
         self.fees = {t: f for t, f in self.fees.items() if t in self.tokens()}
@@ -204,24 +215,37 @@ class Runtime:
         if result["missing_core"]:
             self.alert("missing core " + str(result["missing_core"]))
 
+    def discovery_delay(self, query, now):
+        # One bounded refresh at a crossed boundary, even after slow paging.
+        gap = self.cfg["discovery_seconds"]
+        if not self.cfg.get("separate_core"):
+            return gap
+        return max(1, min(gap, (query // 300 + 1) * 300 + 1 - now))
+
     async def discover(self):
         while not self.stop.is_set():
-            core = await self.get(core_url(int(time.time())))
-            if (
-                core
-                and self.cfg.get("separate_core")
-                and not self.members
-                and not self.stop.is_set()
-            ):
+            query = int(time.time())
+            query_periods = periods(query)
+            core = await self.get(core_url(query))
+            # A core query can straddle the exact settlement boundary. Refresh
+            # once with current slugs before waiting on unrelated catalog pages.
+            if core and self.cfg.get("separate_core") and not self.stop.is_set():
                 now = time.time_ns()
                 first = catalog(core[0]["markets"], [], now, self.cfg, self.scout)
-                if first["members"] and not first["missing_core"]:
-                    first.update(
-                        more_pages=True,
-                        fetch_complete_within_limit=False,
-                        phase="early_core",
+                if first["missing_core"] and query_periods != periods(now // 10**9):
+                    self.record("incomplete_plan", first)
+                    core = await self.get(core_url(now // 10**9))
+                    now = time.time_ns()
+                    first = (
+                        catalog(core[0]["markets"], [], now, self.cfg, self.scout)
+                        if core
+                        else None
                     )
-                    await self.install_plan(first, now)
+                early = (
+                    roll_core(self.selection, first, self.cfg, now) if first else None
+                )
+                if early and not self.stop.is_set():
+                    await self.install_plan(early, now)
             events = []
             cursor = None
             ok = bool(core)
@@ -240,12 +264,14 @@ class Runtime:
             if core:
                 result = catalog(core[0]["markets"], events, now, self.cfg, self.scout)
                 result.update(more_pages=bool(cursor), fetch_complete_within_limit=ok)
-                if self.members and (not ok or result["missing_core"]):
+                if (self.members or self.cfg.get("separate_core")) and (
+                    not ok or result["missing_core"]
+                ):
                     self.record("incomplete_plan", result)
                     self.alert(
                         "incomplete discovery, no silent removal of existing group"
                     )
-                    await self.pause(self.cfg["discovery_seconds"])
+                    await self.pause(self.discovery_delay(query, time.time()))
                     continue
                 await self.install_plan(result, now)
             if not ok:
@@ -259,7 +285,7 @@ class Runtime:
                     ),
                 )
                 self.alert("discovery incomplete")
-            await self.pause(self.cfg["discovery_seconds"])
+            await self.pause(self.discovery_delay(query, time.time()))
 
     def tokens(self):
         return list(
