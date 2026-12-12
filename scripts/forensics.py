@@ -134,6 +134,8 @@ class Trace(Processor):
         self.active = {}
         self.quotes = C()
         self.reasons = C()
+        self.rest_attempts = {}
+        self.control = []
         self.versions = C()
         self.schema = collections.defaultdict(set)
         self.fields = C()
@@ -182,6 +184,52 @@ class Trace(Processor):
             self.pending[ob.metadata_seq] = RequestWindow(ob, t, self.poly.books.get(t))
         change = self.count["mirror_mismatch"]
         super().apply(h, p, row)
+        if kind in (
+            "connection_attempt",
+            "connection_open",
+            "gap",
+            "disconnect",
+            "book_probe",
+            "resync_requested",
+            "alert",
+            "incomplete_plan",
+            "discovery_gap",
+            "membership",
+            "selection",
+            "clock_observation",
+            "unsubscribe_attempt",
+            "unsubscribe_sent",
+            "subscription_attempt",
+            "subscription_sent",
+        ):
+            self.control.append(
+                dict(
+                    seq=seq,
+                    utc=h["recv_utc_ns"],
+                    mono=h["recv_mono_ns"],
+                    conn=conn,
+                    kind=kind,
+                    body=json.loads(p),
+                )
+            )
+        if kind == "rest_request":
+            url = urlsplit(json.loads(p)["url"])
+            if url.path == "/book":
+                self.rest_attempts[conn] = dict(
+                    token=parse_qs(url.query)["token_id"][0],
+                    seq=seq,
+                    utc=h["recv_utc_ns"],
+                    complete=False,
+                    status=None,
+                    error=None,
+                )
+        if conn in self.rest_attempts and kind in ("rest_response_metadata", "gap"):
+            entry = self.rest_attempts[conn]
+            entry.update(
+                status=json.loads(p).get("status"),
+                complete=kind == "rest_response_metadata",
+                error=json.loads(p).get("reason"),
+            )
         if kind == "membership":
             self.traffic.member(json.loads(p), h["recv_mono_ns"])
         if kind == "selection":
@@ -342,6 +390,11 @@ class Trace(Processor):
             s["confirmed"] += int(bool(x["first_snapshot"]))
             s["events"] += x["events"]
             s["rejected"] += x["rejected"]
+        for market in self.traffic.known.values():
+            for t in market["outcomes"]:
+                bytoken[t]["planned"] = 1
+        for x in self.rest_attempts.values():
+            bytoken[x["token"]]["rest_attempts"] += 1
         for x in self.epochs:
             bytoken[x["token"]]["candidate_epochs"] += 1
         for x in self.checklog:
@@ -363,7 +416,7 @@ class Trace(Processor):
                 condition=self.poly.fixed_conditions.get(t),
                 **{
                     k: s[k]
-                    for k in "requests confirmed events rejected candidate_epochs rest aligned same_epoch".split()
+                    for k in "planned rest_attempts requests confirmed events rejected candidate_epochs rest aligned same_epoch".split()
                 },
                 valid_intervals=0,
                 valid_ns=0,
@@ -376,12 +429,14 @@ class Trace(Processor):
         for name, rows in [
             ("markets", markets),
             ("tokens", tokens),
+            ("rest_attempts", list(self.rest_attempts.values())),
             ("requests", self.checklog),
             ("visits", self.visits.values()),
             ("candidates", self.epochs),
             ("quote_mismatch", self.mismatches),
         ]:
             csvout(self.out / (name + ".csv"), list(rows))
+        atomic(self.out / "controls.json", self.control)
         atomic(self.out / "plans.json", self.plans)
         atomic(self.out / "quality.json", q)
         atomic(
@@ -400,6 +455,11 @@ class Trace(Processor):
                     x["historical_ws_seq"] is not None for x in self.checklog
                 ),
                 ws_bytes=self.ws_bytes,
+                attempted_books=len(self.rest_attempts),
+                attempted_ws=sum(
+                    x["kind"] == "connection_attempt" for x in self.control
+                ),
+                opened_ws=sum(x["kind"] == "connection_open" for x in self.control),
                 schema={k: sorted(v) for k, v in self.schema.items()},
                 book_versions=dict(self.versions),
                 connections=self.connections,

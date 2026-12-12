@@ -30,6 +30,8 @@ def check(root, now):
         alerts.extend(a.get("alerts", []))
         if a.get("stats", {}).get("rejected"):
             alerts.append("ingress rejection")
+        if a.get("expired"):
+            alerts.append("expired market in last plan")
         if not a.get("selected"):
             alerts.append("empty market selection")
         if b and (
@@ -39,6 +41,10 @@ def check(root, now):
             alerts.append("L1 lag or session mismatch")
     if b:
         try:
+            if b.get("missing_snapshots") or a.get("planned_tokens") != b.get(
+                "planned_tokens"
+            ):
+                alerts.append("planned tokens without confirmed snapshots")
             if b.get("pending_snapshots", 0):
                 alerts.append("snapshot pending")
             if b.get("polluted", 0) or b.get("resync"):

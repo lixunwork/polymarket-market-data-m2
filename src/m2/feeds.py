@@ -40,11 +40,11 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
         connector=connect
     conn=uuid.uuid4().hex
     def control(kind,obj): rec.receive(source,kind,conn,json.dumps(obj,separators=(',',':')).encode())
-    control('connection_attempt',{'url':url})
+    control('connection_attempt',{'url':url,'planned_assets':(subscription or {}).get('assets_ids',[])})
     reason='probe duration reached'; ok=False; opened=False; retriable=True; http_status=None
     try:
         async with asyncio.timeout(seconds):
-            async with connector(url,open_timeout=min(seconds,5) if seconds is not None else 5,max_size=rec.max_payload,max_queue=4,proxy=True,close_timeout=2) as ws:
+            async with connector(url,open_timeout=min(seconds,12) if seconds is not None else 12,max_size=rec.max_payload,max_queue=4,proxy=True,close_timeout=2) as ws:
                 opened=True
                 control('connection_open',{'url':url})
                 if subscription is not None:

@@ -12,7 +12,7 @@ import signal
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
-from .discovery import catalog, core_url, page_url, transitions, Scout, CLOB
+from .discovery import periods, catalog, core_url, page_url, transitions, Scout, CLOB
 from .feeds import feed_specs, supervise_feed
 from .universe import feeds_from_plan
 from .recorder import Recorder
@@ -181,9 +181,47 @@ class Runtime:
                     return
             await self.pause(10)
 
+    async def install_plan(self, result, now):
+        self.record("selection", result)
+        new = result["members"]
+        changes = list(transitions(self.members, new, now))
+        specs = feeds_from_plan(result["plan"])
+        wanted = {
+            tuple(sorted(s[2]["assets_ids"])): s for s in specs if s[0] == "polymarket"
+        }
+        await self.retire(
+            [k for k in self.feeds if isinstance(k, tuple) and k not in wanted]
+        )
+        for change in changes:
+            self.record("membership", change)
+        self.members = new
+        self.watch = result["scouts"]
+        self.scout.prune(self.watch)
+        self.fees = {t: f for t, f in self.fees.items() if t in self.tokens()}
+        for k, spec in wanted.items():
+            if k not in self.feeds and not self.stop.is_set():
+                self.launch(k, spec)
+        if result["missing_core"]:
+            self.alert("missing core " + str(result["missing_core"]))
+
     async def discover(self):
         while not self.stop.is_set():
             core = await self.get(core_url(int(time.time())))
+            if (
+                core
+                and self.cfg.get("separate_core")
+                and not self.members
+                and not self.stop.is_set()
+            ):
+                now = time.time_ns()
+                first = catalog(core[0]["markets"], [], now, self.cfg, self.scout)
+                if first["members"] and not first["missing_core"]:
+                    first.update(
+                        more_pages=True,
+                        fetch_complete_within_limit=False,
+                        phase="early_core",
+                    )
+                    await self.install_plan(first, now)
             events = []
             cursor = None
             ok = bool(core)
@@ -209,30 +247,17 @@ class Runtime:
                     )
                     await self.pause(self.cfg["discovery_seconds"])
                     continue
-                self.record("selection", result)
-                new = result["members"]
-                changes = list(transitions(self.members, new, now))
-                specs = feeds_from_plan(result["plan"])
-                wanted = {
-                    tuple(sorted(s[2]["assets_ids"])): s
-                    for s in specs
-                    if s[0] == "polymarket"
-                }
-                await self.retire(
-                    [k for k in self.feeds if isinstance(k, tuple) and k not in wanted]
-                )
-                for change in changes:
-                    self.record("membership", change)
-                self.members = new
-                self.watch = result["scouts"]
-                self.scout.prune(self.watch)
-                self.fees = {t: f for t, f in self.fees.items() if t in self.tokens()}
-                for k, spec in wanted.items():
-                    if k not in self.feeds and not self.stop.is_set():
-                        self.launch(k, spec)
-                if result["missing_core"]:
-                    self.alert("missing core " + str(result["missing_core"]))
+                await self.install_plan(result, now)
             if not ok:
+                self.record(
+                    "discovery_gap",
+                    dict(
+                        core_received=bool(core),
+                        events_observed=len(events),
+                        retained_conditions=list(self.members),
+                        expected_core=periods(now // 10**9),
+                    ),
+                )
                 self.alert("discovery incomplete")
             await self.pause(self.cfg["discovery_seconds"])
 
@@ -331,6 +356,8 @@ class Runtime:
             alerts=self.errors,
             blocked=sorted(self.blocked),
             selected=len(self.members),
+            expired=sum(m["close_ns"] <= time.time_ns() for m in self.members.values()),
+            planned_tokens=sum(len(m["outcomes"]) for m in self.members.values()),
             failure=self.rec.failure,
             session=self.rec.session,
             settlement="BLOCKED",

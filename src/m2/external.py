@@ -89,14 +89,14 @@ class DepthBook:
 
 class ExternalRebuilder:
     def __init__(self,*,strict_bridge=False):
-        self.strict_bridge=strict_bridge;self.comparisons=0;self.mismatches=0;self.unaligned=0
+        self.after_gap={};self.strict_bridge=strict_bridge;self.comparisons=0;self.mismatches=0;self.unaligned=0
         self.books={(s,sym):DepthBook(s,sym) for s in ('binance_spot','binance_futures_public') for sym in sorted(SYMBOLS)}
         self.join=RestJoin();self.session=None;self.last_seq=0;self.connections={};self.frames={};self.counters={'decoded':0,'rejected':0,'missing_event_timestamp':0,'snapshot_applied':0,'snapshot_unaligned':0}
     def apply(self,h,p):
         session=h['session_id'];source=h['source'];kind=h['stream_type'];seq=h['record_seq']
         if session!=self.session or seq!=self.last_seq+1:
             for book in self.books.values():book.reset()
-            self.connections.clear();self.frames.clear();self.join.reset();self.session=session
+            self.after_gap.clear();self.connections.clear();self.frames.clear();self.join.reset();self.session=session
         self.last_seq=seq;ob=self.join.consume(h,p)
         if source not in SOURCES:return None
         if kind in ('connection_open','disconnect','gap'):
@@ -114,6 +114,8 @@ class ExternalRebuilder:
                     if (source=='binance_spot')!=(u.hostname=='api.binance.com'):raise ValueError('snapshot source mismatch')
                     if ob.status!=200 or len(syms)!=1 or not conn or ob.request_seq<conn[1]:raise ValueError('snapshot not within current connection')
                     book=self.books[(source,syms[0])]
+                    if ob.request_seq<=self.after_gap.get((source,syms[0]),0):
+                        raise ValueError("snapshot request predates gap")
                     snap=json.loads(ob.raw)
                     if book.bridged:
                         if sequence(snap['lastUpdateId'])!=book.last:
@@ -124,14 +126,16 @@ class ExternalRebuilder:
                         if not 1<=limit<=5000 or not bid or not ask:raise ValueError('invalid comparable depth')
                         self.comparisons+=1
                         if bid!=dict(sorted(book.bids.items(),reverse=True)[:limit]) or ask!=dict(sorted(book.asks.items())[:limit]):
-                            self.mismatches+=1;book.reset('POLLUTED')
+                            self.mismatches+=1;book.reset('POLLUTED');self.after_gap[source,syms[0]]=seq
                         else:book.checked_id=book.last
                         return None
                     if self.strict_bridge:
                         if not book.pending or (not book.futures and snap['lastUpdateId']<book.pending[0]['U']):
                             self.counters['snapshot_unaligned']+=1;return None
                     if book.snapshot(snap):self.counters['snapshot_applied']+=1
-                    else:self.counters['snapshot_unaligned']+=1
+                    else:
+                        self.counters['snapshot_unaligned']+=1
+                        self.after_gap[source,syms[0]]=seq
                 except (KeyError,TypeError,ValueError,InvalidOperation):self.counters['snapshot_unaligned']+=1
         if kind!='ws_message':return None
         try:
@@ -143,13 +147,14 @@ class ExternalRebuilder:
                 book=self.books[(source,event['symbol'])]
                 if book.state=='POLLUTED':book.reset('SYNCING')
                 if not book.delta(event['raw'],len(p)):
+                    self.after_gap[source,event['symbol']]=seq
                     self.counters['rejected']+=1
             return event
         except (ValueError,KeyError,TypeError,InvalidOperation):
             if self.connections.get(source,(None,))[0]==h['connection_id']:
                 self.frames[source]=h['frame_seq']
                 for k,book in self.books.items():
-                    if k[0]==source:book.reset('POLLUTED')
+                    if k[0]==source:book.reset('POLLUTED');self.after_gap[k]=seq
             self.counters['rejected']+=1;return None
     def summary(self):
         return {'compared':self.comparisons,'mismatch':self.mismatches,'unaligned':self.unaligned,'counters':self.counters,'depth':{f'{s}/{sym}':{'state':b.state,'update_id':b.last,'known_bid_levels':len(b.bids),'known_ask_levels':len(b.asks)} for (s,sym),b in self.books.items()},'complete_exchange_depth_proven':False,'settlement_reference_proven':False}

@@ -9,7 +9,7 @@ from .codec import pack, unpack
 from .orderbook import Book
 from .storage import canonical
 
-VERSION = 1
+VERSION = 2
 
 
 def encode(x):
@@ -57,7 +57,7 @@ def fields(p):
         ),
         "external": (
             p.ext,
-            "comparisons mismatches unaligned session last_seq connections frames counters",
+            "comparisons mismatches unaligned session last_seq connections frames counters after_gap",
         ),
         **{
             f"join{i}": (j, "pending bytes session errors")

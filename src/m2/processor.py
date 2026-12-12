@@ -373,6 +373,10 @@ class Processor:
                     self.history(
                         h, event["symbol"], source + "/" + event["event_type"], event
                     )
+            if kind == "connection_open":
+                for key in tuple(self.gate.live):
+                    if key[0] == source:
+                        self.gate.live.pop(key)
             for (s, symbol), book in self.ext.books.items():
                 if source != s:
                     continue
@@ -391,7 +395,23 @@ class Processor:
                         and parse_qs(urlsplit(ob.url).query).get("symbol") == [symbol]
                     )
                 ):
-                    self.gate.step(h, s, active, symbol, book)
+                    ident = self.gate.step(h, s, active, symbol, book)
+                    if ob or book.state == "POLLUTED":
+                        self.history(
+                            h,
+                            symbol,
+                            s + "/depth_status",
+                            dict(
+                                conn=active,
+                                update_id=book.last,
+                                checked_id=book.checked_id,
+                                bridged=book.bridged,
+                                interval_id=ident,
+                                state=book.state,
+                                after_gap=self.ext.after_gap.get((s, symbol)),
+                                request_seq=ob.request_seq if ob else None,
+                            ),
+                        )
         applied = time.time_ns()
         end = time.monotonic_ns()
         self.stats.add("processing", end - start)
@@ -548,6 +568,12 @@ def process(raw, out, follow=False, stop=lambda: False):
                     conn for conn, (_, pending) in p.waiting.items() if pending
                 )
                 p.requests.intersection_update(affected)
+                planned = {t for m in p.members.values() for t in m["outcomes"]}
+                acknowledged = {
+                    t
+                    for conn, t in p.confirmed
+                    if t in p.poly.subscriptions.get((p.session, conn), set())
+                }
                 atomic(
                     out / "l1.json",
                     dict(
@@ -555,6 +581,8 @@ def process(raw, out, follow=False, stop=lambda: False):
                         last=last,
                         session=p.session,
                         resync=sorted(p.requests),
+                        planned_tokens=len(planned),
+                        missing_snapshots=len(planned - acknowledged),
                         pending_snapshots=sum(
                             len(tokens) for _, tokens in p.waiting.values()
                         ),
