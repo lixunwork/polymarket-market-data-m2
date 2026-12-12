@@ -83,7 +83,7 @@ def main():
         require(audit(short, full_verify=True) == load(src / "short-audit.json"), "short audit")
         print("short", sum(1 for _ in replay(short, mode="exploratory")), flush=True)
         groups = [src / name for name in ("live", "isolation", "resumed")]
-        groups += [root / "evidence" / name for name in ("first", "second")]
+        groups += [root / "evidence" / name for name in ("first", "second", "third")]
         for group in groups:
             print(group.name, verify_group(group, base / group.name), flush=True)
 

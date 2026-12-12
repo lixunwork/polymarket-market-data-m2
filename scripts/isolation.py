@@ -13,7 +13,10 @@ def main():
     a.add_argument("config")
     a.add_argument("--checkpoint", action="store_true")
     a.add_argument("--seconds", type=int, choices=range(24, 121), default=48)
+    a.add_argument("--pause", type=int, choices=range(4, 21), default=15)
     args = a.parse_args()
+    if args.seconds < args.pause + 16:
+        a.error("need time for both warm-up and observation")
     root = args.root
     if root.exists():
         raise FileExistsError(root)
@@ -72,7 +75,7 @@ def main():
                     not args.checkpoint or json.loads(status.read_text())["last"] >= 10
                 )
             ),
-            min(60, args.seconds - 8),
+            min(60, args.seconds - args.pause - 4),
         )
         report.update(
             l0=l0.pid, l1=worker.pid, first_status=json.loads(status.read_text())
@@ -80,7 +83,9 @@ def main():
         worker.kill()
         report["exit"] = worker.wait(timeout=5)
         report["before"] = count()
-        time.sleep(4)
+        report["stop_start_mono"] = time.monotonic_ns()
+        time.sleep(args.pause)
+        report["stop_end_mono"] = time.monotonic_ns()
         report["after"] = count()
         worker = tail()
         report["restarted_l1"] = worker.pid
@@ -99,23 +104,26 @@ def main():
                 "SELECT count(*) FROM frames"
             ).fetchone()[0]
             report["ws_during_l1_stop"] = db.execute(
-                "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=?",
-                (report["before"], report["after"]),
+                "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=? "
+                "AND recv_mono>=? AND fsync_mono<=?",
+                (report["before"], report["after"], report["stop_start_mono"], report["stop_end_mono"]),
             ).fetchone()[0]
         report["seconds"] = time.monotonic() - start
         atomic(root / "isolation.json", report)
         atomic(root / "audit.json", audit(root / "raw", full_verify=True))
-        assert (
+        if not (
             report["after"] > report["before"]
             and report["ws_during_l1_stop"] > 0
             and report["exit"] == -9
             and report["l0_exit"] == report["clean_exit"] == 0
-        )
-        assert (
+        ):
+            raise RuntimeError("no proven WS persistence during pause or unclean exit")
+        if not (
             report["unique_l1_rows"]
             == count()
             == report["l0_stats"]["stats"]["received"]
-        )
+        ):
+            raise RuntimeError("online frame count mismatch")
         print(json.dumps(report, indent=2))
     finally:
         for child in (worker, l0):
