@@ -35,3 +35,10 @@ frames 保存本地接收 UTC 及单调时间、出队时间、段 fsync 完成�
 - https://github.com/binance/binance-spot-api-docs/blob/master/web-socket-streams.md
 - https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams/public
 - https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/ws-streams/market
+
+## Sony 工程补充
+
+- systemd-timesyncd 提供的是最近一次轮询样本。记录 last_poll.reported_offset_ns、抖动和轮询间隔，不能将旧轮询当作每帧实时修正。实时偏移仍可为 null。
+- 短测按会话与连接分别确认 Token，重连计入新分母。独立报价、无法定位版本的 REST 和失效期间的增量单独留在分母中。订阅请求和发送退订都不能当作服务器确认。
+- 故障窗口以杀死本次 L1 子进程并确认退出后到重新启动前的单调时间为准。第三轮只计已接收并完成段 fsync 且新提交序号落在窗口的 WS 帧。该计数不能证明断线期间上游完整。第二轮只有提交序号边界，WS 增长为零。第一轮检查点超时，只有离线复核完整。
+- 文件 online-frames.csv.gz 保留在线实际可用记录。recv_ns、fsync_ns、applied_ns 是本机 UTC，recv_mono、dequeued、fsync_mono、applied_mono 属于同一 boot 的单调时钟。exchange_ms 可以为空或为多项。L1 追赶时的时延不能替代正常窗口。Zstd 测试为同一 WS 帧序列的离线突发重写，CPU 或队列受并发诊断影响。

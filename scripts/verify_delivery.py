@@ -1,6 +1,7 @@
 """Verify all bytes, then reproduce recorded diagnostic counts on disposable copies."""
 import argparse
 import csv
+from concurrent.futures import ProcessPoolExecutor
 import gzip
 import hashlib
 import json
@@ -42,6 +43,9 @@ def verify_group(src, temp):
     require(stable(q) == stable(second), "checkpoint restart")
     timing = src / "online-frames.csv.gz"
     if timing.exists():
+        isolation = src / "isolation.json"
+        pause = load(isolation) if isolation.exists() else {}
+        during = 0
         with gzip.open(timing, "rt", newline="") as f:
             n = 0
             for n, row in enumerate(csv.DictReader(f), 1):
@@ -49,8 +53,13 @@ def verify_group(src, temp):
                         "online ledger out of order")
                 require(int(row["recv_mono"]) <= int(row["dequeued"]) <= int(row["fsync_mono"])
                         <= int(row["applied_mono"]), "invalid timing")
+                if (pause and pause["before"] < n <= pause["after"] and row["kind"] == "ws_message"
+                        and int(row["recv_mono"]) >= pause.get("stop_start_mono", 0)
+                        and int(row["fsync_mono"]) <= pause.get("stop_end_mono", 2**63 - 1)):
+                    during += 1
             require(n == load(src / "online-l1.json")["seq"], "online length")
-        if (src / "isolation.json").exists():
+        if pause:
+            require(during == pause["ws_during_l1_stop"], "downtime evidence mismatch")
             require(n == q["counts"]["records"], "L1 did not finish")
             require(stable(load(src / "online-quality.json")) == stable(q), "online counts mismatch")
     return dict(records=q["counts"]["records"], segments=report["manifest_committed"],
@@ -84,8 +93,10 @@ def main():
         print("short", sum(1 for _ in replay(short, mode="exploratory")), flush=True)
         groups = [src / name for name in ("live", "isolation", "resumed")]
         groups += [root / "evidence" / name for name in ("first", "second", "third")]
-        for group in groups:
-            print(group.name, verify_group(group, base / group.name), flush=True)
+        with ProcessPoolExecutor(max_workers=2) as pool:
+            results = [(g.name, pool.submit(verify_group, g, base / g.name)) for g in groups]
+            for name, task in results:
+                print(name, task.result(), flush=True)
 
 
 if __name__ == "__main__":
