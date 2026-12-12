@@ -7,8 +7,10 @@ export PYTHONPATH=src
 test -d diagnostics && test -d data
 dir=$(mktemp -d diagnostics/check.XXXXXXXX)
 echo "$dir"
-python scripts/reference_check.py >"$dir/reference.json"
-python scripts/isolation.py "$dir/run" config/sony-check.json --checkpoint | tee "$dir/run.json"
+if [[ "${M2_SKIP_REFERENCE:-0}" != 1 ]]; then
+  python scripts/reference_check.py >"$dir/reference.json"
+fi
+python scripts/isolation.py "$dir/run" config/sony-check.json --checkpoint --seconds "${M2_SECONDS:-48}" | tee "$dir/run.json"
 for codec in zstd1 zstd3; do
   python benchmarks/recorded.py "$dir/run/raw" "$dir/$codec" "$codec" >"$dir/$codec.json"
 done

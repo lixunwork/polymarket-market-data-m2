@@ -72,7 +72,7 @@ def main():
                     not args.checkpoint or json.loads(status.read_text())["last"] >= 10
                 )
             ),
-            20,
+            min(60, args.seconds - 8),
         )
         report.update(
             l0=l0.pid, l1=worker.pid, first_status=json.loads(status.read_text())
@@ -87,7 +87,7 @@ def main():
         restart = time.monotonic()
         until(lambda: json.loads(status.read_text())["seq"] >= report["after"], 45)
         report["catchup_seconds"] = time.monotonic() - restart
-        body, _ = l0.communicate(timeout=65)
+        body, _ = l0.communicate(timeout=args.seconds + 20)
         report["l0_exit"] = l0.returncode
         report["l0_stats"] = json.loads(body)
         until(lambda: json.loads(status.read_text())["seq"] == count(), 40)
@@ -98,11 +98,16 @@ def main():
             report["unique_l1_rows"] = db.execute(
                 "SELECT count(*) FROM frames"
             ).fetchone()[0]
+            report["ws_during_l1_stop"] = db.execute(
+                "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=?",
+                (report["before"], report["after"]),
+            ).fetchone()[0]
         report["seconds"] = time.monotonic() - start
         atomic(root / "isolation.json", report)
         atomic(root / "audit.json", audit(root / "raw", full_verify=True))
         assert (
             report["after"] > report["before"]
+            and report["ws_during_l1_stop"] > 0
             and report["exit"] == -9
             and report["l0_exit"] == report["clean_exit"] == 0
         )
