@@ -1,6 +1,6 @@
 # Polymarket M2 开发审核版
 
-当前审核入口为[第四阶段说明](docs/phase4.md)。旧版验包和操作示例只供历史追溯。正式试录仍未批准。
+当前审核入口为[第五阶段说明](docs/phase5.md)。旧版验包和操作示例只供历史追溯。正式试录仍未批准。
 
 基线为 `801e8fe569523ab3eb31e1c090d48da54805409a`。本版沿用 Recorder、M2SEG/M2CMP、SQLite Manifest、Rebuilder 与分组选择器。当前处于开发审核阶段，未批准正式录制。
 
