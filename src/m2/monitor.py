@@ -30,6 +30,11 @@ def check(root, now):
         alerts.extend(a.get("alerts", []))
         if a.get("stats", {}).get("rejected"):
             alerts.append("ingress rejection")
+        if (
+            a.get("queued", 0) >= a.get("capacity", 4096) * 0.8
+            or a.get("queued_bytes", 0) >= a.get("byte_capacity", 67108864) * 0.8
+        ):
+            alerts.append("queue >=80%")
         if a.get("expired"):
             alerts.append("expired market in last plan")
         if not a.get("selected"):
@@ -55,6 +60,11 @@ def check(root, now):
                     alerts.append(k + " no evidence")
                 elif m["numerator"] < target * m["denominator"]:
                     alerts.append(k + " below minimum")
+            grade = b.get("grades", {})
+            if grade.get("polymarket.C"):
+                alerts.append("C events observed")
+            if not b.get("rest_checks", {}).get("numerator"):
+                alerts.append("no aligned full depth")
             if b.get("rest_checks", {}).get("failed", 0):
                 alerts.append("full depth mismatch")
         except (TypeError, KeyError, AttributeError):

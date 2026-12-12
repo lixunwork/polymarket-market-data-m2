@@ -17,6 +17,8 @@ from .external import ExternalRebuilder, SOURCES
 from .rest_records import RestJoin
 from .admission import Intervals, mirror, admission
 from . import checkpoint
+from .trust import Trust, daily
+from .codec import pack, unpack
 from .service import atomic, resources, log_to
 
 SCHEMA = """
@@ -44,12 +46,46 @@ def metric(ok, total, failed=0):
     )
 
 
-def asof(db, session, subject, kind, seq):
+def asof(db, session, subject, kind, seq, *, raw=None):
     row = db.execute(
         "SELECT observed_ns,data FROM history WHERE session=? AND subject=? AND kind=? AND seq<=? ORDER BY seq DESC LIMIT 1",
         (session, subject, kind, seq),
     ).fetchone()
-    return None if not row else (row[0], json.loads(row[1]))
+    if not row:
+        return None
+    obj = json.loads(unpack(row[1]) if isinstance(row[1], bytes) else row[1])
+    if kind != "market" or "l0_response" not in obj:
+        return row[0], obj
+    if raw is None:
+        raise ValueError("compact metadata lookup requires L0 root")
+    pos = obj["l0_response"]
+    with contextlib.closing(manifest_read(raw)) as manifest:
+        segment = manifest.execute(
+            "select * from segments where session_id=? and first_seq<=? and last_seq>=? and status='COMMITTED'",
+            (session, pos, pos),
+        ).fetchone()
+        if not segment or pos > seq:
+            raise ValueError("missing L0 reference")
+        path = _segment_path(raw / "segments", segment["filename"])
+        Store.validate(path, segment)
+        for h, p in read_records(path):
+            if h["record_seq"] != pos:
+                continue
+            if h["stream_type"] != "rest_response" or h["recv_utc_ns"] != row[0]:
+                raise ValueError("metadata origin mismatch")
+            obj = json.loads(p)
+            for item in obj.get("events", obj.get("markets", [])):
+                for market in item.get("markets", [item]):
+                    if market.get("conditionId") == subject:
+                        return row[0], dict(
+                            market=market,
+                            parent=(
+                                {k: v for k, v in item.items() if k != "markets"}
+                                if "markets" in item
+                                else None
+                            ),
+                        )
+    raise ValueError("L0 subject missing")
 
 
 class Stats:
@@ -74,7 +110,9 @@ class Stats:
 
 
 class Processor:
-    def __init__(self, db):
+    def __init__(self, db, compact=False):
+        self.compact = compact
+        self.trust = Trust(db, compact)
         db.executescript(SCHEMA)
         self.db = db
         self.gate = Intervals(db)
@@ -106,7 +144,11 @@ class Processor:
                 observed or h["recv_utc_ns"],
                 subject,
                 kind,
-                canonical(data).decode(),
+                (
+                    pack(canonical(data), "zstd1")
+                    if self.compact
+                    else canonical(data).decode()
+                ),
             ),
         )
 
@@ -124,13 +166,21 @@ class Processor:
                             h,
                             m["conditionId"],
                             "market",
-                            dict(
-                                market=m,
-                                parent=(
-                                    {k: v for k, v in item.items() if k != "markets"}
-                                    if "markets" in item
-                                    else None
-                                ),
+                            (
+                                dict(l0_response=ob.header["record_seq"])
+                                if self.compact
+                                else dict(
+                                    market=m,
+                                    parent=(
+                                        {
+                                            k: v
+                                            for k, v in item.items()
+                                            if k != "markets"
+                                        }
+                                        if "markets" in item
+                                        else None
+                                    ),
+                                )
                             ),
                             ns,
                         )
@@ -145,6 +195,7 @@ class Processor:
         m = d["market"]
         self.history(h, cid, "membership", d)
         if d["action"] == "exit":
+            self.trust.cut("membership exit", "polymarket", tokens=set(m["outcomes"]))
             self.members.pop(cid, None)
             for t in m["outcomes"]:
                 if t in self.poly.books:
@@ -208,6 +259,7 @@ class Processor:
                 ):
                     pair = (conn, e["asset_id"])
                     if pair not in self.confirmed:
+                        self.trust.bump("snapshots")
                         if conn in self.waiting:
                             self.waiting[conn][1].discard(pair[1])
                         self.confirmed.add(pair)
@@ -262,8 +314,27 @@ class Processor:
                         hash=a.state_hash,
                         candidate=a.candidate_interval_id,
                     )
+            self.trust.poly(self, h, events, ok)
+            for e in events:
+                if e["event_type"] in ("tick_size_change", "market_resolved"):
+                    self.trust.cut(
+                        e["event_type"],
+                        "polymarket",
+                        conn,
+                        set(e.get("assets_ids", [e.get("asset_id")])),
+                    )
+            if not ok:
+                for key in list(self.trust.live):
+                    if (
+                        key[:2] == ("polymarket", conn)
+                        and self.trust.live[key][9] == "B"
+                    ):
+                        b = self.poly.books.get(key[2])
+                        if not b or b.state != "SYNCING":
+                            self.trust.close(key, "invalidated frame")
             return times
         except (ValueError, KeyError, TypeError, AttributeError):
+            self.trust.cut("malformed frame", "polymarket", h["connection_id"])
             self.count["malformed"] += 1
             return []
 
@@ -273,7 +344,9 @@ class Processor:
         now = h["recv_mono_ns"]
         times = []
         ok = None
+        self.trust.start(h)
         if self.session != h["session_id"]:
+            self.trust.cut("session changed")
             self.session = h["session_id"]
             self.seq = 0
             self.offset = None
@@ -337,17 +410,50 @@ class Processor:
                 self.metadata(h, ob)
             except (ValueError, TypeError, KeyError, AttributeError):
                 self.count["metadata_rejected"] += 1
+        if kind in ("disconnect", "gap", "connection_open"):
+            self.trust.cut(
+                kind,
+                source,
+                None if source in SOURCES and kind == "connection_open" else conn,
+            )
+        if source == "polymarket":
+            if kind in ("subscription_attempt", "unsubscribe_attempt"):
+                self.trust.cut(kind, source, conn, set(json.loads(p)["assets_ids"]))
+            if (
+                kind == "ws_message"
+                and h["frame_seq"] != self.poly.frames.get((self.session, conn), 0) + 1
+            ):
+                self.trust.cut("local frame sequence gap", source, conn)
         ok = self.poly.apply(h, p)
         if self.poly.last_check:
             check = self.poly.last_check
+            self.trust.bump("full_depth." + check["status"])
             if check["status"] != "UNALIGNED":
                 self.history(h, check["token"], "depth_check", check)
                 if len(self.checks) < 4:
                     self.checks.append(check)
                 if check["status"] == "MISMATCH":
+                    self.trust.cut(
+                        "independent full-depth mismatch",
+                        source,
+                        tokens={check["token"]},
+                    )
                     self.requests.add(self.poly.books[check["token"]].connection[1])
         if source == "polymarket" and kind == "subscription_attempt":
-            self.waiting[conn] = (now, set(json.loads(p)["assets_ids"]))
+            req = json.loads(p)
+            self.trust.bump("requested_tokens", len(req["assets_ids"]))
+            added = set(req["assets_ids"])
+            if req.get("operation") == "subscribe" and conn in self.waiting:
+                since, pending = self.waiting[conn]
+                self.waiting[conn] = (since if pending else now, pending | added)
+            else:
+                self.waiting[conn] = (now, added)
+            self.confirmed.difference_update({(conn, t) for t in added})
+        if source == "polymarket" and kind == "unsubscribe_attempt":
+            removed = set(json.loads(p)["assets_ids"])
+            self.confirmed.difference_update({(conn, t) for t in removed})
+            if conn in self.waiting:
+                self.waiting[conn][1].difference_update(removed)
         if source == "polymarket" and kind == "disconnect":
             self.waiting.pop(conn, None)
         for key, (since, pending) in self.waiting.items():
@@ -357,22 +463,50 @@ class Processor:
             if ok is False:
                 self.errors[self.poly.last_error] += 1
                 self.requests.add(conn)
+            prev = self.count["eligible_events"]
+            marked = sum(self.trust.totals.get("polymarket." + k, 0) for k in "ABC")
             times = self.poly_frame(h, p, ok)
+            lost = (
+                self.count["eligible_events"]
+                - prev
+                - (
+                    sum(self.trust.totals.get("polymarket." + k, 0) for k in "ABC")
+                    - marked
+                )
+            )
+            for cause, _, _ in self.poly.quote_trace.values():
+                self.trust.bump("quote." + cause)
+            if lost < 0:
+                raise ValueError("grade accounting")
+            if lost:
+                self.trust.bump("polymarket.C", lost)
         before = self.ext.counters["rejected"]
+        old_ids = (
+            {sym: b.last for (s, sym), b in self.ext.books.items() if s == source}
+            if source in SOURCES
+            else {}
+        )
         event = self.ext.apply(h, p)
         if source in SOURCES:
             if kind == "ws_message":
                 ok = self.ext.counters["rejected"] == before
                 if event:
                     self.count[source + "_" + event["event_type"]] += 1
+                    self.trust.bump(
+                        source + "." + event["symbol"] + "." + event["event_type"]
+                    )
                     times = (
                         [event["exchange_event_ms"]]
                         if event["exchange_event_ms"] is not None
                         else []
                     )
-                    self.history(
-                        h, event["symbol"], source + "/" + event["event_type"], event
-                    )
+                    if not self.compact:
+                        self.history(
+                            h,
+                            event["symbol"],
+                            source + "/" + event["event_type"],
+                            event,
+                        )
             if kind == "connection_open":
                 for key in tuple(self.gate.live):
                     if key[0] == source:
@@ -395,7 +529,24 @@ class Processor:
                         and parse_qs(urlsplit(ob.url).query).get("symbol") == [symbol]
                     )
                 ):
+                    if (
+                        event
+                        and book.bridged
+                        and old_ids[symbol] is not None
+                        and book.last == old_ids[symbol]
+                        and event["raw"].get("u", -1) <= book.last
+                    ):
+                        self.trust.bump(s + ".nonadvancing")
+                        continue
                     ident = self.gate.step(h, s, active, symbol, book)
+                    if (
+                        event
+                        and event["event_type"] == "depthUpdate"
+                        and event["symbol"] == symbol
+                    ):
+                        self.trust.external(h, s, active, symbol, book)
+                    elif not book.bridged:
+                        self.trust.cut(book.state, s, active, {symbol})
                     if ob or book.state == "POLLUTED":
                         self.history(
                             h,
@@ -428,27 +579,28 @@ class Processor:
                     self.stats.add(
                         source + "_offset_adjusted_event_age", lag - self.offset
                     )
-        self.db.execute(
-            "INSERT OR IGNORE INTO frames VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (
-                self.session,
-                self.seq,
-                source,
-                conn,
-                kind,
-                h["recv_utc_ns"],
-                now,
-                q,
-                row["data_fsync_utc_ns"],
-                row["data_fsync_mono_ns"],
-                applied,
-                end,
-                json.dumps(times),
-                self.offset,
-                end - start,
-                ok,
-            ),
-        )
+        if not self.compact:
+            self.db.execute(
+                "INSERT OR IGNORE INTO frames VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    self.session,
+                    self.seq,
+                    source,
+                    conn,
+                    kind,
+                    h["recv_utc_ns"],
+                    now,
+                    q,
+                    row["data_fsync_utc_ns"],
+                    row["data_fsync_mono_ns"],
+                    applied,
+                    end,
+                    json.dumps(times),
+                    self.offset,
+                    end - start,
+                    ok,
+                ),
+            )
         self.count["records"] += 1
 
     def segment(self, root, row, save=False):
@@ -459,6 +611,7 @@ class Processor:
         with self.db:
             for h, p in read_records(path):
                 self.apply(h, p, row)
+            self.trust.flush(row)
             if save:
                 checkpoint.save(self, row)
             self.db.execute(
@@ -472,6 +625,7 @@ class Processor:
         b = r["best_compared"]
         bad = r["best_mismatched"]
         return dict(
+            grades=self.trust.totals,
             scope="derived diagnostic, no research release",
             resources=resources(),
             counts=dict(c),
@@ -510,14 +664,15 @@ class Processor:
         )
 
 
-def process(raw, out, follow=False, stop=lambda: False):
+def process(raw, out, follow=False, stop=lambda: False, compact=False):
     out.mkdir(parents=True, exist_ok=True)
     with (
         open(out / "l1.lock", "a") as lock,
         contextlib.closing(sqlite3.connect(out / "l1.sqlite")) as db,
     ):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        p = Processor(db)
+        p = Processor(db, compact)
+        last_daily = 0
         last = 0
         # Refuse to mix different raw datasets in one derived ledger.
         if (raw / "manifest.sqlite").exists():
@@ -557,6 +712,12 @@ def process(raw, out, follow=False, stop=lambda: False):
                     break
             report = p.report()
             atomic(out / "quality.json", report)
+            if not follow or time.monotonic() - last_daily >= 60 or stop():
+                atomic(
+                    out / "daily.json",
+                    dict(utc=daily(db), partial=True, strict_release=False),
+                )
+                last_daily = time.monotonic()
             if follow:
                 # An organically restored snapshot cancels stale refresh requests.
                 affected = {
@@ -581,6 +742,12 @@ def process(raw, out, follow=False, stop=lambda: False):
                         last=last,
                         session=p.session,
                         resync=sorted(p.requests),
+                        snapshots={
+                            c: sorted(
+                                t for k, t in p.confirmed if k == c and t in assets
+                            )
+                            for (_, c), assets in p.poly.subscriptions.items()
+                        },
                         planned_tokens=len(planned),
                         missing_snapshots=len(planned - acknowledged),
                         pending_snapshots=sum(
@@ -590,6 +757,7 @@ def process(raw, out, follow=False, stop=lambda: False):
                             b.state == "POLLUTED" for b in p.poly.books.values()
                         ),
                         strict_events=report["strict_events"],
+                        grades=p.trust.totals,
                         quote_checks=report["best_compared_only"],
                         rest_checks=report["full_depth"],
                         seq=p.seq,
@@ -599,6 +767,9 @@ def process(raw, out, follow=False, stop=lambda: False):
                 break
             if len(rows) < 32:
                 time.sleep(0.4)
+        atomic(
+            out / "daily.json", dict(utc=daily(db), partial=True, strict_release=False)
+        )
         return p.report()
 
 
@@ -607,6 +778,7 @@ def main():
     a.add_argument("raw", type=Path)
     a.add_argument("out", type=Path)
     a.add_argument("--follow", action="store_true")
+    a.add_argument("--compact", action="store_true")
     args = a.parse_args()
     log_to(args.out, "l1")
     done = []
@@ -614,7 +786,8 @@ def main():
         signal.signal(sig, lambda *_: done.append(True))
     print(
         json.dumps(
-            process(args.raw, args.out, args.follow, lambda: bool(done)), indent=2
+            process(args.raw, args.out, args.follow, lambda: bool(done), args.compact),
+            indent=2,
         )
     )
 

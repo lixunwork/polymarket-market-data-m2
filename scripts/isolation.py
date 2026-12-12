@@ -3,7 +3,7 @@
 import argparse, json, sqlite3, subprocess, sys, time
 from pathlib import Path
 from m2.audit import audit
-from m2.storage import manifest_read
+from m2.storage import manifest_read, read_records
 from m2.service import atomic
 
 
@@ -11,9 +11,10 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("root", type=Path)
     a.add_argument("config")
+    a.add_argument("--compact", action="store_true")
     a.add_argument("--busy", action="store_true")
     a.add_argument("--checkpoint", action="store_true")
-    a.add_argument("--seconds", type=int, choices=range(24, 121), default=48)
+    a.add_argument("--seconds", type=int, choices=range(24, 241), default=48)
     a.add_argument("--pause", type=int, choices=range(4, 21), default=15)
     args = a.parse_args()
     if args.seconds < args.pause + 16:
@@ -45,6 +46,7 @@ def main():
                 str(root / "raw"),
                 str(root / "derived"),
                 "--follow",
+                *(["--compact"] if args.compact else []),
             ],
             stdout=subprocess.DEVNULL,
         )
@@ -119,28 +121,39 @@ def main():
         report["clean_exit"] = worker.wait(timeout=12)
         with sqlite3.connect(root / "derived/l1.sqlite") as db:
             report["unique_l1_rows"] = db.execute(
-                "SELECT count(*) FROM frames"
+                "SELECT sum(records) FROM blocks"
+                if args.compact
+                else "SELECT count(*) FROM frames"
             ).fetchone()[0]
-            report["ws_during_l1_stop"] = db.execute(
-                "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=? "
-                "AND recv_mono>=? AND fsync_mono<=?",
-                (
-                    report["before"],
-                    report["after"],
-                    report["stop_start_mono"],
-                    report["stop_end_mono"],
-                ),
-            ).fetchone()[0]
-            report["timed_ws_during_l1_stop"] = db.execute(
-                "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=? "
-                "AND recv_mono>=? AND fsync_mono<=? AND exchange_ms != '[]'",
-                (
-                    report["before"],
-                    report["after"],
-                    report["stop_start_mono"],
-                    report["stop_end_mono"],
-                ),
-            ).fetchone()[0]
+            report["ws_during_l1_stop"] = report["timed_ws_during_l1_stop"] = 0
+            with manifest_read(root / "raw") as manifest:
+                for row in manifest.execute(
+                    "select * from segments where status='COMMITTED'"
+                ):
+                    if (
+                        row["data_fsync_mono_ns"] > report["stop_end_mono"]
+                        or row["last_seq"] <= report["before"]
+                    ):
+                        continue
+                    for h, p in read_records(
+                        root / "raw" / "segments" / row["filename"]
+                    ):
+                        if (
+                            h["stream_type"] == "ws_message"
+                            and report["before"] < h["record_seq"] <= report["after"]
+                            and h["recv_mono_ns"] >= report["stop_start_mono"]
+                        ):
+                            report["ws_during_l1_stop"] += 1
+                            if p not in (b"PING", b"PONG"):
+                                data = json.loads(p)
+                                report["timed_ws_during_l1_stop"] += int(
+                                    any(
+                                        "timestamp" in e
+                                        for e in (
+                                            data if isinstance(data, list) else [data]
+                                        )
+                                    )
+                                )
         report["seconds"] = time.monotonic() - start
         atomic(root / "isolation.json", report)
         atomic(root / "audit.json", audit(root / "raw", full_verify=True))

@@ -72,6 +72,8 @@ class Runtime:
         self.scout = Scout()
         self.watch = []
         self.feeds = {}
+        self.specs = {}
+        self.switching = None
         self.blocked = set()
         self.fees = {}
         self.errors = []
@@ -118,7 +120,8 @@ class Runtime:
 
         def refresh(conn):
             if (
-                conn not in self.refresh
+                spec is self.switching
+                or conn not in self.refresh
                 or time.monotonic() - self.last_refresh < 10
                 or time.monotonic() - self.last_by_shard.get(shard, -30) < 30
             ):
@@ -147,11 +150,13 @@ class Runtime:
         if spec[0] in self.failed_specs:
             return
         flag = asyncio.Event()
+        self.specs[key] = spec
         self.feeds[key] = (flag, asyncio.create_task(self.supervise(spec, flag)))
 
     async def retire(self, keys):
         jobs = []
         for k in list(keys):
+            self.specs.pop(k, None)
             flag, task = self.feeds.pop(k)
             flag.set()
             jobs.append(task)
@@ -191,6 +196,79 @@ class Runtime:
                     return
             await self.pause(10)
 
+    async def handover(self, wanted, result):
+        # Keep the same live core socket. Only subscribe to additions. The
+        # supervisor uses the current union if it must reconnect mid-handoff.
+        if not self.cfg.get("overlap_seconds") or not self.selection:
+            return
+
+        def core(members):
+            return tuple(
+                sorted(
+                    t
+                    for m in members.values()
+                    if m["pool"] == "A"
+                    for t in m["outcomes"]
+                )
+            )
+
+        old, new = core(self.members), core(result["members"])
+        if old == new or not old or not new:
+            return
+        union = sorted(set(old) | set(new))
+        before = dict(old=old, new=new, plan=result["plan"]["plan_id"])
+        if (
+            old not in self.feeds
+            or new not in wanted
+            or len(union) > self.cfg["token_cap"]
+        ):
+            self.record(
+                "rotation_gap",
+                dict(before, reason="no dedicated shard or insufficient headroom"),
+            )
+            return
+        spec = self.specs[old]
+        marker = self.rec.receive(
+            "m2_control", "rotation_begin", "supervisor", canonical(before)
+        )
+        self.switching = spec
+        spec[2]["assets_ids"] = union
+        deadline = time.monotonic() + min(25, self.cfg["overlap_seconds"])
+        confirmed = None
+        while (
+            not self.stop.is_set()
+            and not self.rec.stop.is_set()
+            and time.monotonic() < deadline
+        ):
+            try:
+                path = self.root / "derived" / "l1.json"
+                with path.open("rb") as stream:
+                    state = json.loads(stream.read(262144))
+                if (
+                    state["session"] == self.rec.session
+                    and state["seq"] > marker
+                    and 0 <= time.time_ns() - state["utc_ns"] < 4e9
+                ):
+                    for conn, tokens in state["snapshots"].items():
+                        if set(new) <= set(tokens):
+                            confirmed = dict(connection=conn, seq=state["seq"])
+                            break
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                pass
+            if confirmed:
+                break
+            await self.pause(0.25)
+        self.record(
+            "rotation_decision",
+            dict(before, confirmation=confirmed, server_unsubscribe_ack=None),
+        )
+        if not confirmed:
+            self.alert("rotation gap: unconfirmed target before retiring expired IDs")
+        spec[2]["assets_ids"] = list(new)
+        self.switching = None
+        self.feeds[new] = self.feeds.pop(old)
+        self.specs[new] = self.specs.pop(old)
+
     async def install_plan(self, result, now):
         self.record("selection", result)
         new = result["members"]
@@ -199,11 +277,16 @@ class Runtime:
         wanted = {
             tuple(sorted(s[2]["assets_ids"])): s for s in specs if s[0] == "polymarket"
         }
+        for change in changes:
+            if change["action"] == "join":
+                self.record("membership", change)
+        await self.handover(wanted, result)
         await self.retire(
             [k for k in self.feeds if isinstance(k, tuple) and k not in wanted]
         )
         for change in changes:
-            self.record("membership", change)
+            if change["action"] == "exit":
+                self.record("membership", change)
         self.members = new
         self.selection = result
         self.watch = result["scouts"]
@@ -246,6 +329,19 @@ class Runtime:
                 )
                 if early and not self.stop.is_set():
                     await self.install_plan(early, now)
+            if (
+                self.cfg.get("overlap_seconds")
+                and self.members
+                and 0 <= (query // 300 + 1) * 300 - time.time() < 12
+            ):
+                self.record(
+                    "paging_deferred",
+                    dict(
+                        reason="core boundary", retained_conditions=list(self.members)
+                    ),
+                )
+                await self.pause(self.discovery_delay(query, time.time()))
+                continue
             events = []
             cursor = None
             ok = bool(core)
@@ -353,7 +449,7 @@ class Runtime:
             # Read optional bounded hints, never wait for downstream acknowledgement.
             try:
                 with (self.root / "derived/l1.json").open("rb") as f:
-                    tail = json.loads(f.read(8192))
+                    tail = json.loads(f.read(262144))
                 if (
                     tail["session"] == self.rec.session
                     and 0 <= time.time_ns() - tail["utc_ns"] < 5e9
@@ -376,6 +472,8 @@ class Runtime:
             resources(),
             phase=phase,
             stats=dict(self.rec.stats),
+            capacity=self.rec.q.maxsize,
+            byte_capacity=self.rec.q_limit,
             queued=self.rec.q.qsize(),
             queued_bytes=self.rec.pending_bytes,
             free=free,
@@ -396,7 +494,11 @@ class Runtime:
         self.record("settings", self.cfg)
         tasks = [
             asyncio.create_task(job())
-            for job in (self.discover, self.clocks, self.books)
+            for job in (
+                (self.discover, self.clocks, self.books)
+                if self.cfg.get("polymarket", True)
+                else (self.clocks,)
+            )
         ]
         if self.cfg["binance"]:
             specs = feed_specs()

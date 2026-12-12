@@ -7,7 +7,7 @@ StartLimitBurst=4
 Type=simple
 WorkingDirectory=%h/m2-review
 Environment=PYTHONPATH=src
-ExecStart=%h/m2-review/.venv/bin/python -m m2.processor %h/m2-review/data/session/raw %h/m2-review/data/session/derived --follow
+ExecStart=%h/m2-review/.venv/bin/python -m m2.processor %h/m2-review/data/session/raw %h/m2-review/data/session/derived --follow --compact
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM

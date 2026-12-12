@@ -9,7 +9,7 @@ from .codec import pack, unpack
 from .orderbook import Book
 from .storage import canonical
 
-VERSION = 2
+VERSION = 3
 
 
 def encode(x):
@@ -49,6 +49,7 @@ def fields(p):
             p,
             "session boot seq last offset focus members confirmed checks example requests waiting",
         ),
+        "trust":(p.trust,"live totals"),
         "stats": (p.stats, "series"),
         "intervals": (p.gate, "live"),
         "poly": (

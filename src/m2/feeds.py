@@ -48,6 +48,7 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
                 opened=True
                 control('connection_open',{'url':url})
                 if subscription is not None:
+                    active=set(subscription["assets_ids"])
                     b=json.dumps(subscription,separators=(',',':')).encode()
                     rec.receive(source,'subscription_attempt',conn,b)
                     await ws.send(b.decode())
@@ -61,11 +62,22 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
                         reason='operator stop' if stopping else 'request fresh snapshot'
                         retriable=not stopping
                         if source=='polymarket' and subscription and 'assets_ids' in subscription:
-                            change={'assets_ids':subscription['assets_ids'],'operation':'unsubscribe'}
+                            change={'assets_ids':sorted(active),'operation':'unsubscribe'}
                             control('unsubscribe_attempt',change)
                             await ws.send(json.dumps(change))
                             control('unsubscribe_sent',{'server_acknowledged':False})
                         break
+                    if subscription and source=="polymarket":
+                        wanted=set(subscription["assets_ids"])
+                        for op,ids in (("subscribe",wanted-active),("unsubscribe",active-wanted)):
+                            if not ids: continue
+                            cmd={"operation":op,"assets_ids":sorted(ids)}
+                            tag="subscription" if op=="subscribe" else "unsubscribe"
+                            control(tag+"_attempt",cmd)
+                            await ws.send(json.dumps(cmd))
+                            control(tag+"_sent",dict(cmd,server_acknowledged=False))
+                            if op=="subscribe": active.update(ids)
+                            else: active.difference_update(ids)
                     if pong_deadline is not None and time.monotonic()>=pong_deadline: raise TimeoutError('application heartbeat not acknowledged')
                     if source=='polymarket' and time.monotonic()>=next_ping:
                         rec.receive(source,'heartbeat_attempt',conn,b'PING'); await ws.send('PING'); next_ping=time.monotonic()+10

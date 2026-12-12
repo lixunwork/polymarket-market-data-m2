@@ -81,10 +81,21 @@ class Rebuilder:
         if observation is not None and h['source']=='polymarket': self.last_check=self.compare_recorded_depth(observation)
         if h['source']!='polymarket': return
         if h['stream_type'] in ('disconnect','gap','connection_open','subscription_attempt','unsubscribe_attempt'):
-            self.invalidate(h['stream_type'],'DISCONNECTED',conn)
-            if h['stream_type']=='subscription_attempt':
-                self.subscriptions[conn]=set(json.loads(payload)['assets_ids'])
-            if h['stream_type']=='unsubscribe_attempt':self.subscriptions.pop(conn,None)
+            action=h['stream_type']
+            if action in ('subscription_attempt','unsubscribe_attempt'):
+                data=json.loads(payload)
+                ids=set(data['assets_ids'])
+                if action=='subscription_attempt' and data.get('operation')!='subscribe':
+                    self.invalidate(action,'DISCONNECTED',conn)
+                    self.subscriptions[conn]=ids
+                else:
+                    for t in ids:
+                        b=self.books.get(t)
+                        if b and b.connection==conn:b.invalidate(action,'DISCONNECTED')
+                    current=self.subscriptions.setdefault(conn,set())
+                    if action=='unsubscribe_attempt':current.difference_update(ids)
+                    else:current.update(ids)
+            else:self.invalidate(action,'DISCONNECTED',conn)
             if h['stream_type']=='disconnect':
                 self.frames.pop(conn,None);self.subscriptions.pop(conn,None)
             return
