@@ -75,6 +75,8 @@ class Rebuilder:
             self.invalidate('local record sequence gap')
         self.last_seq=seq
         self.last_check=None
+        self.last_error=None
+        self.quote_trace={}  # Per-frame diagnostics only, never part of admission.
         observation=self.rest.consume(h,payload)
         if observation is not None and h['source']=='polymarket': self.last_check=self.compare_recorded_depth(observation)
         if h['source']!='polymarket': return
@@ -181,10 +183,12 @@ class Rebuilder:
                 actual=staged[token].best()
                 if None in actual and all(x==y or (x is None and y==i) for i,(x,y) in enumerate(zip(actual,expected))):
                     # Empty side 0/1 indicators are not actual quotes. Never credit these.
+                    self.quote_trace[token]=('empty_side', actual, expected)
                     self.counters['best_empty_side']+=1
                     continue
                 self.counters['best_compared']+=1
-                if staged[token].best()!=expected:
+                self.quote_trace[token]=('match' if actual==expected else 'mismatch',actual,expected)
+                if actual!=expected:
                     self.counters['best_mismatched']+=1
                     mismatch=True
             if mismatch:raise ValueError('best quote mismatch')

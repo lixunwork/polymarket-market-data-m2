@@ -37,9 +37,25 @@ def check(root, now):
             or a.get("stats", {}).get("committed", 0) - b.get("seq", 0) > 20000
         ):
             alerts.append("L1 lag or session mismatch")
+    if b:
+        try:
+            if b.get("pending_snapshots", 0):
+                alerts.append("snapshot pending")
+            if b.get("polluted", 0) or b.get("resync"):
+                alerts.append("polluted or resync pending")
+            for k, target in [("strict_events", 0.80), ("quote_checks", 0.999)]:
+                m = b.get(k, {})
+                if not m.get("denominator"):
+                    alerts.append(k + " no evidence")
+                elif m["numerator"] < target * m["denominator"]:
+                    alerts.append(k + " below minimum")
+            if b.get("rest_checks", {}).get("failed", 0):
+                alerts.append("full depth mismatch")
+        except (TypeError, KeyError, AttributeError):
+            alerts.append("quality metrics corrupt")
     if shutil.disk_usage(root).free < 36 * 1024**3:
         alerts.append("disk warning")
-    return dict(utc_ns=now, alerts=alerts, ok=not alerts)
+    return dict(utc_ns=now, alerts=alerts, ok=not alerts, strict_release=False)
 
 
 def main():
@@ -48,6 +64,7 @@ def main():
     while True:
         report = check(root, time.time_ns())
         atomic(root / "health.json", report)
+        logging.info("M2 HEALTH %s", json.dumps(report))
         if not report["ok"]:
             logging.error("M2 ALERT %s", report["alerts"])
         time.sleep(10)

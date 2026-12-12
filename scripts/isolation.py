@@ -62,9 +62,11 @@ def main():
         ],
         stdout=subprocess.PIPE,
     )
+    monitor = None
     worker = None
     try:
         until(lambda: (root / "l0.json").exists(), 8)
+        monitor = subprocess.Popen([sys.executable, "-m", "m2.monitor", str(root)])
         worker = tail()
         status = root / "derived/l1.json"
         until(
@@ -106,7 +108,12 @@ def main():
             report["ws_during_l1_stop"] = db.execute(
                 "SELECT count(*) FROM frames WHERE kind='ws_message' AND seq>? AND seq<=? "
                 "AND recv_mono>=? AND fsync_mono<=?",
-                (report["before"], report["after"], report["stop_start_mono"], report["stop_end_mono"]),
+                (
+                    report["before"],
+                    report["after"],
+                    report["stop_start_mono"],
+                    report["stop_end_mono"],
+                ),
             ).fetchone()[0]
         report["seconds"] = time.monotonic() - start
         atomic(root / "isolation.json", report)
@@ -126,7 +133,7 @@ def main():
             raise RuntimeError("online frame count mismatch")
         print(json.dumps(report, indent=2))
     finally:
-        for child in (worker, l0):
+        for child in (monitor, l0, worker):
             if child and child.poll() is None:
                 child.terminate()
                 child.wait(timeout=15)

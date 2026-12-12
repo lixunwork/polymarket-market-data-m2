@@ -126,9 +126,11 @@ class Processor:
                             "market",
                             dict(
                                 market=m,
-                                parent={k: v for k, v in item.items() if k != "markets"}
-                                if "markets" in item
-                                else None,
+                                parent=(
+                                    {k: v for k, v in item.items() if k != "markets"}
+                                    if "markets" in item
+                                    else None
+                                ),
                             ),
                             ns,
                         )
@@ -553,6 +555,15 @@ def process(raw, out, follow=False, stop=lambda: False):
                         last=last,
                         session=p.session,
                         resync=sorted(p.requests),
+                        pending_snapshots=sum(
+                            len(tokens) for _, tokens in p.waiting.values()
+                        ),
+                        polluted=sum(
+                            b.state == "POLLUTED" for b in p.poly.books.values()
+                        ),
+                        strict_events=report["strict_events"],
+                        quote_checks=report["best_compared_only"],
+                        rest_checks=report["full_depth"],
                         seq=p.seq,
                     ),
                 )

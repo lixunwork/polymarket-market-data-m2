@@ -31,7 +31,11 @@ def admission(book):
     if not hasattr(book, "bridged"):
         # Public Polymarket market events contain no documented predecessor link.
         # Clock, payload hash, local frame sequence and REST equality cannot supply one.
-        return "SYNCING" if book.state == "SYNCING" else book.state
+        return (
+            book.state
+            if book.state in ("POLLUTED", "DISCONNECTED", "UNINITIALIZED", "BLOCKED")
+            else "SYNCING"
+        )
     if (
         book.bridged
         and book.checked_id is not None
@@ -47,18 +51,31 @@ class Intervals:
     def __init__(self, db):
         self.db = db
         self.live = {}
-        db.execute("""CREATE TABLE IF NOT EXISTS intervals(
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS intervals(
             id TEXT PRIMARY KEY,session TEXT,boot TEXT,source TEXT,connection TEXT,token TEXT,
-            start_seq INTEGER,end_seq INTEGER,start_mono INTEGER,end_mono INTEGER,scope TEXT)""")
+            start_seq INTEGER,end_seq INTEGER,start_mono INTEGER,end_mono INTEGER,scope TEXT)"""
+        )
 
     def step(self, h, source, conn, token, book):
         key = (source, conn, token)
         if admission(book) != "VALID" or not conn:
             self.live.pop(key, None)
             return None
+        if key in self.live:
+            row = self.db.execute(
+                "SELECT session,boot,end_mono FROM intervals WHERE id=?",
+                (self.live[key],),
+            ).fetchone()
+            if (
+                not row
+                or tuple(row[:2]) != (h["session_id"], h["boot_id"])
+                or h["recv_mono_ns"] < row[2]
+            ):
+                self.live.pop(key)
         if key not in self.live:
             ident = hashlib.sha256(
-                canonical([h["session_id"], *key, h["record_seq"]])
+                canonical([h["session_id"], h["boot_id"], *key, h["record_seq"]])
             ).hexdigest()
             self.live[key] = ident
             self.db.execute(
@@ -85,7 +102,8 @@ class Intervals:
 
 def require_window(db, session, boot, legs, start, end):
     """Guard for all return calculations. No merging adjacent intervals or omitting missing legs."""
-    if not legs or end <= start:
+    legs = list(legs)
+    if not legs or end <= start or len(set(legs)) != len(legs):
         raise ValueError("invalid research window")
     ids = []
     for source, conn, token in legs:

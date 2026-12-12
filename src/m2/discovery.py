@@ -229,6 +229,32 @@ def catalog(core, events, now, cfg, scout):
         token_cap=cfg["token_cap"],
         max_connections=cfg["max_connections"],
     )
+    if cfg.get("separate_core") and len(plan["connections"]) < cfg["max_connections"]:
+        # Split only already-selected whole groups. Preserve all chosen IDs.
+        for i, shard in enumerate(plan["connections"]):
+            groups = [
+                g
+                for g in plan["selected_groups"]
+                if set(g["conditions"]) <= set(shard["conditions"])
+            ]
+            core_groups = [g for g in groups if g["pool"] == "A"]
+            rest = [g for g in groups if g["pool"] != "A"]
+            if not core_groups or not rest:
+                continue
+
+            def lane(gs, index):
+                return dict(
+                    shard=index,
+                    tokens=[t for g in gs for t in g["tokens"]],
+                    conditions=[c for g in gs for c in g["conditions"]],
+                    groups=[gid for g in gs for gid in g["group_ids"]],
+                )
+
+            plan["connections"][i] = lane(core_groups, i)
+            plan["connections"].append(lane(rest, len(plan["connections"])))
+            plan.pop("plan_id")
+            plan["plan_id"] = hashlib.sha256(canonical(plan)).hexdigest()
+            break
     members = {}
     for g in plan["selected_groups"]:
         for cid in g["conditions"]:

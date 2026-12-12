@@ -35,7 +35,9 @@ def atomic(path, obj):
 def resources():
     r = resource.getrusage(resource.RUSAGE_SELF)
     return dict(
-        cpu_s=r.ru_utime + r.ru_stime, peak_rss_kib=r.ru_maxrss // (1024 if sys.platform == "darwin" else 1), utc_ns=time.time_ns()
+        cpu_s=r.ru_utime + r.ru_stime,
+        peak_rss_kib=r.ru_maxrss // (1024 if sys.platform == "darwin" else 1),
+        utc_ns=time.time_ns(),
     )
 
 
@@ -65,6 +67,7 @@ class Runtime:
         self.errors = []
         self.refresh = set()
         self.last_refresh = 0
+        self.last_by_shard = {}
         self.failed_specs = set()
 
     def record(self, kind, body):
@@ -86,7 +89,9 @@ class Runtime:
         host = urlsplit(url).hostname
         if self.stop.is_set() or host in self.blocked:
             return
-        r = await asyncio.to_thread(capture_rest_once, self.rec, url, include_body=True)
+        r = await asyncio.to_thread(
+            capture_rest_once, self.rec, url, timeout=9, include_body=True
+        )
         if r["status"] in DENIED:
             self.blocked.add(host)
             self.alert(f"BLOCKED {host} HTTP {r['status']}")
@@ -99,11 +104,23 @@ class Runtime:
             self.alert("invalid REST JSON " + host)
 
     async def supervise(self, spec, stop):
+        shard = tuple(sorted((spec[2] or {}).get("assets_ids", [])))
+
         def refresh(conn):
-            if conn not in self.refresh or time.monotonic() - self.last_refresh < 30:
+            if (
+                conn not in self.refresh
+                or time.monotonic() - self.last_refresh < 10
+                or time.monotonic() - self.last_by_shard.get(shard, -30) < 30
+            ):
                 return False
             self.refresh.discard(conn)
             self.last_refresh = time.monotonic()
+            self.last_by_shard = {
+                k: v
+                for k, v in self.last_by_shard.items()
+                if self.last_refresh - v < 30
+            }
+            self.last_by_shard[shard] = self.last_refresh
             self.record("resync_requested", dict(connection=conn))
             return True
 
@@ -133,7 +150,14 @@ class Runtime:
 
     async def external(self, base, specs):
         while not self.stop.is_set():
-            if await self.get(base + "time"):
+            pre = await self.get(base + "time")
+            if pre:
+                if (
+                    not isinstance(pre[0], dict)
+                    or type(pre[0].get("serverTime")) is not int
+                ):
+                    self.alert("invalid time preflight " + urlsplit(base).hostname)
+                    return
                 break
             if urlsplit(base).hostname in self.blocked:
                 return
@@ -178,6 +202,13 @@ class Runtime:
             if core:
                 result = catalog(core[0]["markets"], events, now, self.cfg, self.scout)
                 result.update(more_pages=bool(cursor), fetch_complete_within_limit=ok)
+                if self.members and (not ok or result["missing_core"]):
+                    self.record("incomplete_plan", result)
+                    self.alert(
+                        "incomplete discovery, no silent removal of existing group"
+                    )
+                    await self.pause(self.cfg["discovery_seconds"])
+                    continue
                 self.record("selection", result)
                 new = result["members"]
                 changes = list(transitions(self.members, new, now))
@@ -212,22 +243,44 @@ class Runtime:
             )
         )
 
+    def probe_order(self, tokens, due, turn, now):
+        # Three scheduled checks on subscribed markets, then one scout. Inside
+        # each lane serve the least recently scheduled token first.
+        live = {t for m in self.members.values() for t in m["outcomes"]}
+        ready = [t for t in tokens if due[t] <= now]
+        if not ready:
+            return None
+        return min(ready, key=lambda t: ((t in live) != (turn % 4 != 3), due[t]))
+
     async def books(self):
         due = {}
+        turn = 0
         while not self.stop.is_set():
             tokens = self.tokens()
             due = {t: due.get(t, 0) for t in tokens}
             if not tokens or "clob.polymarket.com" in self.blocked:
                 await self.pause(1)
                 continue
-            token = min(tokens, key=due.get)
-            if due[token] > time.monotonic():
+            token = self.probe_order(tokens, due, turn, time.monotonic())
+            if token is None:
                 await self.pause(0.2)
                 continue
             if self.fees.get(token, (0,))[0] <= time.monotonic():
                 fee = await self.get(CLOB + "fee-rate?token_id=" + token)
                 if fee:
                     self.fees[token] = (time.monotonic() + 300, fee[0].get("base_fee"))
+            if (
+                self.stop.is_set()
+                or token not in self.tokens()
+                or "clob.polymarket.com" in self.blocked
+            ):
+                continue
+            lane = next(
+                (m["pool"] for m in self.members.values() if token in m["outcomes"]),
+                "scout",
+            )
+            self.record("book_probe", dict(token=token, lane=lane, turn=turn))
+            turn += 1
             row = await self.get(CLOB + "book?token_id=" + token)
             if row and token in self.watch:
                 try:
@@ -254,8 +307,12 @@ class Runtime:
                     tail["session"] == self.rec.session
                     and 0 <= time.time_ns() - tail["utc_ns"] < 5e9
                 ):
-                    self.refresh = set(tail["resync"])
-            except (OSError, KeyError, TypeError, ValueError):
+                    ids = tail["resync"]
+                    if isinstance(ids, list) and all(
+                        isinstance(i, str) and len(i) == 32 for i in ids
+                    ):
+                        self.refresh = set(ids)
+            except (OSError, KeyError, TypeError, ValueError, AttributeError):
                 self.refresh.clear()
             if free < self.cfg["reserve_bytes"] + 128 * 1024**2:
                 self.rec.fail("disk safety reserve")
