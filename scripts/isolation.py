@@ -125,6 +125,12 @@ def main():
                 if args.compact
                 else "SELECT count(*) FROM frames"
             ).fetchone()[0]
+            from m2.timing import rows
+            from collections import Counter
+
+            report["timing_modes"] = dict(Counter(r[6] for r in rows(db)))
+            if sum(report["timing_modes"].values()) != count():
+                raise RuntimeError("timing count mismatch")
             report["ws_during_l1_stop"] = report["timed_ws_during_l1_stop"] = 0
             with manifest_read(root / "raw") as manifest:
                 for row in manifest.execute(

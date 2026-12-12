@@ -3,13 +3,12 @@
 import base64
 import hashlib
 import json
-import logging
 from decimal import Decimal
 from .codec import pack, unpack
 from .orderbook import Book
 from .storage import canonical
 
-VERSION = 3
+VERSION = 4
 
 
 def encode(x):
@@ -80,13 +79,7 @@ def save(p, row):
         for name, (obj, names) in fields(p).items()
     }
     data.update(count=p.count, errors=p.errors)
-    try:
-        blob = pack(canonical(encode(data)), "zstd1")
-    except ValueError:
-        logging.warning(
-            "restart state exceeded segment cap, retaining previous checkpoint"
-        )
-        return
+    blob = pack(canonical(encode(data)), "zstd1")
     p.db.execute(
         "INSERT OR REPLACE INTO restart VALUES(1,?,?,?,?,?)",
         (

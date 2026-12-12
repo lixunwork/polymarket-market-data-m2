@@ -16,7 +16,8 @@ from .orderbook import Book, Rebuilder
 from .external import ExternalRebuilder, SOURCES
 from .rest_records import RestJoin
 from .admission import Intervals, mirror, admission
-from . import checkpoint
+from . import checkpoint, timing
+from .recorder import boot_id
 from .trust import Trust, daily
 from .codec import pack, unpack
 from .service import atomic, resources, log_to
@@ -110,10 +111,13 @@ class Stats:
 
 
 class Processor:
-    def __init__(self, db, compact=False):
+    def __init__(self, db, compact=False, follow=False):
+        self.processor_boot = boot_id()
+        self.started = time.monotonic_ns() if follow else None
+        self.times = []
         self.compact = compact
         self.trust = Trust(db, compact)
-        db.executescript(SCHEMA)
+        db.executescript(SCHEMA + timing.SCHEMA)
         self.db = db
         self.gate = Intervals(db)
         self.ext = ExternalRebuilder(strict_bridge=True)
@@ -243,9 +247,7 @@ class Processor:
                     if ok:
                         self.count["candidate_events"] += 1
                 if kind == "price_change":
-                    self.count["quote_opportunities"] += len(
-                        {c["asset_id"] for c in e["price_changes"]}
-                    )
+                    self.count["quote_opportunities"] += len(e["price_changes"])
                 if kind == "best_bid_ask":
                     self.count["quote_opportunities"] += 1
                 if kind in ("tick_size_change", "last_trade_price", "market_resolved"):
@@ -425,6 +427,8 @@ class Processor:
             ):
                 self.trust.cut("local frame sequence gap", source, conn)
         ok = self.poly.apply(h, p)
+        for conflict in self.poly.conflicts:
+            self.trust.quarantine(h, conflict)
         if self.poly.last_check:
             check = self.poly.last_check
             self.trust.bump("full_depth." + check["status"])
@@ -565,6 +569,18 @@ class Processor:
                         )
         applied = time.time_ns()
         end = time.monotonic_ns()
+        mode = (
+            0
+            if self.started is None
+            else (
+                3
+                if self.boot != self.processor_boot
+                else (1 if now < self.started else 2)
+            )
+        )
+        self.times.append(
+            (applied, end, end - start, -1 if ok is None else int(ok), mode)
+        )
         self.stats.add("processing", end - start)
         self.stats.add("receive_to_fsync", row["data_fsync_mono_ns"] - now)
         q = h.get("dequeued_mono_ns")
@@ -603,7 +619,7 @@ class Processor:
             )
         self.count["records"] += 1
 
-    def segment(self, root, row, save=False):
+    def segment(self, root, row):
         if row["status"] != "COMMITTED":
             raise ValueError("noncommitted segment")
         path = _segment_path(root / "segments", row["filename"])
@@ -612,8 +628,8 @@ class Processor:
             for h, p in read_records(path):
                 self.apply(h, p, row)
             self.trust.flush(row)
-            if save:
-                checkpoint.save(self, row)
+            timing.save(self, row)
+            checkpoint.save(self, row)
             self.db.execute(
                 "INSERT OR IGNORE INTO done VALUES(?,?,?,?)",
                 (row["segment_id"], row["sha256"], row["session_id"], row["last_seq"]),
@@ -671,7 +687,7 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
         contextlib.closing(sqlite3.connect(out / "l1.sqlite")) as db,
     ):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        p = Processor(db, compact)
+        p = Processor(db, compact, follow)
         last_daily = 0
         last = 0
         # Refuse to mix different raw datasets in one derived ledger.
@@ -684,6 +700,11 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                     if not old or old[0] != digest or old[1] != "COMMITTED":
                         raise ValueError("derived root does not match raw data")
                 last = checkpoint.restore(p, m)
+                if (
+                    last != db.execute("select count(*) from done").fetchone()[0]
+                    or last != db.execute("select count(*) from timings").fetchone()[0]
+                ):
+                    raise ValueError("incomplete checkpoint or timing ledger")
         while not stop():
             if not (raw / "manifest.sqlite").exists():
                 if follow:
@@ -701,12 +722,7 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                     break
                 if shutil.disk_usage(out).free < 30_000_000_000 + 64 * 1024**2:
                     raise OSError("L1 disk safety reserve")
-                p.segment(
-                    raw,
-                    row,
-                    save=row["segment_no"] % 10 == 0
-                    or (not follow and row is rows[-1]),
-                )
+                p.segment(raw, row)
                 last = row["rowid"]
                 if stop():
                     break

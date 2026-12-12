@@ -55,8 +55,13 @@ def export(check, out):
              gzip.open(out / "online-frames.csv.gz", "wt", compresslevel=1, newline="") as stream:
             cur = src.execute("SELECT * FROM frames ORDER BY session,seq")
             writer = csv.writer(stream)
-            writer.writerow([c[0] for c in cur.description])
-            writer.writerows(cur)
+            if src.execute("select mode from profile").fetchone()[0]=="compact":
+                from m2.timing import COLUMNS, rows
+                writer.writerow(COLUMNS)
+                writer.writerows(rows(src))
+            else:
+                writer.writerow([c[0] for c in cur.description])
+                writer.writerows(cur)
 
 
 if __name__ == "__main__":

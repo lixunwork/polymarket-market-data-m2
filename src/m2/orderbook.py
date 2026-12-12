@@ -76,6 +76,7 @@ class Rebuilder:
         self.last_seq=seq
         self.last_check=None
         self.last_error=None
+        self.conflicts=[]
         self.quote_trace={}  # Per-frame diagnostics only, never part of admission.
         observation=self.rest.consume(h,payload)
         if observation is not None and h['source']=='polymarket': self.last_check=self.compare_recorded_depth(observation)
@@ -127,13 +128,18 @@ class Rebuilder:
             obj=json.loads(payload,parse_float=Decimal)
             events=obj if isinstance(obj,list) else [obj]
             if not events: raise ValueError('empty frame')
+            mutations=[]
             for e in events:
                 if e['event_type']=='price_change':
                     if not e['price_changes']:raise ValueError('empty changes')
+                    mutations.extend(c['asset_id'] for c in e['price_changes'])
                     affected.update(c['asset_id'] for c in e['price_changes'])
                 elif e['event_type']=='market_resolved':affected.update(e.get('assets_ids',[]))
                 elif e['event_type']!='new_market': affected.add(e['asset_id'])
+                if e['event_type']=='book': mutations.append(e['asset_id'])
             scoped=bool(affected) and affected<=self.books.keys()
+            if len(mutations)!=len(set(mutations)):
+                raise ValueError('ambiguous repeated token in batch')
             for e in events:
                 et=e['event_type']
                 ids=[c['asset_id'] for c in e['price_changes']] if et=='price_change' else [e.get('asset_id')]
@@ -142,7 +148,12 @@ class Rebuilder:
                 if et=='book':
                     b=get(e['asset_id']); ts=event_time(e['timestamp'])
                     if b.connection==conn and b.exchange_timestamp_ms is not None and ts<b.exchange_timestamp_ms: raise ValueError('stale WS snapshot')
-                    b.bids=levels(e['bids']); b.asks=levels(e['asks']); check_book(b)
+                    incoming=(levels(e['bids']), levels(e['asks']))
+                    if (b.state=='SYNCING' and b.connection==conn and b.condition_id==e.get('market')
+                            and ts==b.exchange_timestamp_ms and b.state_hash and b.state_hash==e.get('hash')):
+                        self.compare_levels(b, incoming, 'ws', seq)
+                    b.bids,b.asks=incoming
+                    check_book(b)
                     if b.condition_id and b.condition_id!=e.get('market'):raise ValueError('condition remap')
                     b.condition_id=e.get('market'); b.state_hash=e.get('hash')
                     if b.state!='SYNCING' or b.connection!=conn:
@@ -186,6 +197,7 @@ class Rebuilder:
                         if token in self.books: get(token).invalidate(et)
                         else: raise ValueError('parameter/lifecycle change without known token')
                 else: raise ValueError('unknown event type')
+            if self.conflicts: raise ValueError('same-marker full-depth mismatch')
             for b in staged.values():
                 if b.state=='SYNCING': check_book(b)
             mismatch=False
@@ -215,6 +227,22 @@ class Rebuilder:
         self.books.update(staged); self.counters['applied_book_events']+=applied
         return True
 
+    def compare_levels(self,b,incoming,origin,seq):
+        old=(b.bids,b.asks)
+        equal=old==incoming
+        if origin=='ws':
+            k='ws_same_marker_match' if equal else 'ws_same_marker_conflict'
+            self.counters[k]=self.counters.get(k,0)+1
+        if equal:return
+        change=[]
+        for side,(before,after) in enumerate(zip(old,incoming)):
+            for price in sorted(before.keys() | after.keys()):
+                a,z=before.get(price,0),after.get(price,0)
+                if a!=z: change.append([str(side),str(price),str(a),str(z)])
+        self.conflicts.append(dict(origin=origin,seq=seq,prior=b.last_record_seq,token=b.token,
+            conn=b.connection[1],market=b.condition_id,ts=b.exchange_timestamp_ms,hash=b.state_hash,
+            best_same=b.best()==(max(incoming[0],default=None),min(incoming[1],default=None)),change=change))
+
     def compare_recorded_depth(self,obs):
         """Compare all levels only with exact observed identity/hash/time correlation.
         REST never overwrites live state. Even exact matches are point evidence,
@@ -237,6 +265,7 @@ class Rebuilder:
         self.counters['full_depth_compared']+=1
         equal=(b.bids==bid and b.asks==ask)
         if not equal:
+            self.compare_levels(b,(bid,ask),'rest',obs.header['record_seq'])
             self.counters['full_depth_mismatched']+=1;b.invalidate('same observed identity/hash/time but full-depth mismatch')
         else:self.counters['recorded_depth_matched']+=1
         return {'token':token,'status':'MATCHED_POINT_UNPROVEN_CONTINUITY' if equal else 'MISMATCH','strict_valid':False,'rest_record_seq':obs.header['record_seq'],'book_record_seq':b.last_record_seq}
