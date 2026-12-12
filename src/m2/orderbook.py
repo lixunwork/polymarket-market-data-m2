@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 import copy
 import json
-import time
 import hashlib
 import urllib.parse
 from .rest_records import RestJoin
@@ -40,7 +39,7 @@ class Book:
     bids: dict = field(default_factory=dict)
     asks: dict = field(default_factory=dict)
     state: str='UNINITIALIZED'
-    interval_id: str|None=None  # reserved for strict validity; always None in prototype
+    interval_id: str|None=None  # admission policy denies unsequenced sources
     candidate_interval_id: str|None=None
     connection: tuple|None=None
     exchange_timestamp_ms: int|None=None
@@ -55,12 +54,14 @@ class Book:
 
 
 class Rebuilder:
-    def __init__(self, token_outcomes):
-        if not token_outcomes or any(not isinstance(k,str) or not k or not isinstance(v,str) or not v for k,v in token_outcomes.items()):
+    def __init__(self, token_outcomes, *, managed=False):
+        self.managed=managed
+        if (not token_outcomes and not managed) or any(not isinstance(k,str) or not k or not isinstance(v,str) or not v for k,v in token_outcomes.items()):
             raise ValueError('fixed token/outcome mapping required')
         self.books={k:Book(k,v) for k,v in token_outcomes.items()}
+        self.fixed_conditions={}; self.subscriptions={}; self.last_check=None
         self.session=None; self.last_seq=0; self.frames={}; self.rest=RestJoin()
-        self.counters={'raw_ws_messages':0,'applied_book_events':0,'rejected_messages':0,'best_compared':0,'best_mismatched':0,'full_depth_compared':0,'full_depth_mismatched':0,'recorded_depth_aligned':0,'recorded_depth_unaligned':0,'recorded_depth_matched':0}
+        self.counters={'raw_ws_messages':0,'applied_book_events':0,'rejected_messages':0,'standalone_same_ms':0,'standalone_same_ms_different':0,'best_unaligned':0,'best_empty_side':0,'best_compared':0,'best_mismatched':0,'full_depth_compared':0,'full_depth_mismatched':0,'recorded_depth_aligned':0,'recorded_depth_unaligned':0,'recorded_depth_matched':0}
 
     def invalidate(self,reason,state='POLLUTED',conn=None):
         for b in self.books.values():
@@ -69,28 +70,42 @@ class Rebuilder:
     def apply(self,h,payload):
         session=h['session_id']; seq=h['record_seq']; conn=(session,h['connection_id'])
         if self.session!=session:
-            self.invalidate('session changed','DISCONNECTED'); self.session=session; self.last_seq=0; self.frames={}
+            self.invalidate('session changed','DISCONNECTED'); self.session=session; self.last_seq=0; self.frames={}; self.subscriptions.clear()
         if seq!=self.last_seq+1:
             self.invalidate('local record sequence gap')
         self.last_seq=seq
+        self.last_check=None
         observation=self.rest.consume(h,payload)
-        if observation is not None and h['source']=='polymarket': self.compare_recorded_depth(observation)
+        if observation is not None and h['source']=='polymarket': self.last_check=self.compare_recorded_depth(observation)
         if h['source']!='polymarket': return
         if h['stream_type'] in ('disconnect','gap','connection_open','subscription_attempt','unsubscribe_attempt'):
             self.invalidate(h['stream_type'],'DISCONNECTED',conn)
-            if h['stream_type']=='disconnect':self.frames.pop(conn,None)
+            if h['stream_type']=='subscription_attempt':
+                self.subscriptions[conn]=set(json.loads(payload)['assets_ids'])
+            if h['stream_type']=='unsubscribe_attempt':self.subscriptions.pop(conn,None)
+            if h['stream_type']=='disconnect':
+                self.frames.pop(conn,None);self.subscriptions.pop(conn,None)
             return
         if h['stream_type']!='ws_message': return  # REST only used as comparison; never replaces a live book
         self.counters['raw_ws_messages']+=1
+        if self.managed and conn not in self.subscriptions:
+            self.last_error='no current subscription'
+            self.counters['rejected_messages']+=1
+            self.invalidate(self.last_error,conn=conn)
+            return False
         fseq=h.get('frame_seq')
         if fseq!=self.frames.get(conn,0)+1:
             self.invalidate('local frame sequence gap',conn=conn)
         self.frames[conn]=fseq
         if payload in (b'PONG',b'PING'): return
-        staged={}; best_checks={}; applied=0
+        staged={}; best_checks={}; applied=0; affected=set(); scoped=False
         def get(token):
             if token not in self.books: raise ValueError('unexpected token')
-            if token not in staged: staged[token]=copy.deepcopy(self.books[token])
+            if conn in self.subscriptions and token not in self.subscriptions[conn]: raise ValueError('unsubscribed token')
+            if token not in staged:
+                old=self.books[token]
+                staged[token]=copy.copy(old)
+                staged[token].bids=old.bids.copy();staged[token].asks=old.asks.copy()
             return staged[token]
         def check_book(b):
             bid,ask=b.best()
@@ -98,12 +113,24 @@ class Rebuilder:
         try:
             obj=json.loads(payload,parse_float=Decimal)
             events=obj if isinstance(obj,list) else [obj]
+            if not events: raise ValueError('empty frame')
+            for e in events:
+                if e['event_type']=='price_change':
+                    if not e['price_changes']:raise ValueError('empty changes')
+                    affected.update(c['asset_id'] for c in e['price_changes'])
+                elif e['event_type']=='market_resolved':affected.update(e.get('assets_ids',[]))
+                elif e['event_type']!='new_market': affected.add(e['asset_id'])
+            scoped=bool(affected) and affected<=self.books.keys()
             for e in events:
                 et=e['event_type']
+                ids=[c['asset_id'] for c in e['price_changes']] if et=='price_change' else [e.get('asset_id')]
+                for token in ids:
+                    if token in self.fixed_conditions and e.get('market')!=self.fixed_conditions[token]:raise ValueError('fixed condition mismatch')
                 if et=='book':
                     b=get(e['asset_id']); ts=event_time(e['timestamp'])
                     if b.connection==conn and b.exchange_timestamp_ms is not None and ts<b.exchange_timestamp_ms: raise ValueError('stale WS snapshot')
                     b.bids=levels(e['bids']); b.asks=levels(e['asks']); check_book(b)
+                    if b.condition_id and b.condition_id!=e.get('market'):raise ValueError('condition remap')
                     b.condition_id=e.get('market'); b.state_hash=e.get('hash')
                     if b.state!='SYNCING' or b.connection!=conn:
                         b.candidate_interval_id=hashlib.sha256(json.dumps([session,h['connection_id'],seq,b.token],separators=(',',':')).encode()).hexdigest()
@@ -130,26 +157,45 @@ class Rebuilder:
                     applied+=1
                 elif et=='best_bid_ask':
                     b=get(e['asset_id']); ts=event_time(e['timestamp'])
-                    if b.state=='SYNCING' and b.connection==conn and ts>=b.exchange_timestamp_ms:
-                        best_checks[b.token]=(number(e['best_bid'],price=True),number(e['best_ask'],price=True))
+                    quote=(number(e['best_bid'],price=True),number(e['best_ask'],price=True))
+                    if b.state=='SYNCING' and b.connection==conn and ts==b.exchange_timestamp_ms:
+                        # Different depth mutations can share a millisecond. Without a
+                        # matching hash the standalone ticker is diagnostic only.
+                        self.counters['standalone_same_ms']+=1
+                        if quote!=b.best():self.counters['standalone_same_ms_different']+=1
+                    self.counters['best_unaligned']+=1
                 elif et in ('last_trade_price','tick_size_change','new_market','market_resolved'):
-                    # Raw event stays in L0. Parameter/version application pending.
-                    if et in ('tick_size_change','market_resolved'):
+                    if et=='market_resolved' and e.get('assets_ids'):
+                        for token in e['assets_ids']:
+                            if token in self.books:get(token).invalidate(et)
+                    elif et in ('tick_size_change','market_resolved'):
                         token=e.get('asset_id')
                         if token in self.books: get(token).invalidate(et)
                         else: raise ValueError('parameter/lifecycle change without known token')
                 else: raise ValueError('unknown event type')
             for b in staged.values():
                 if b.state=='SYNCING': check_book(b)
+            mismatch=False
             for token,expected in best_checks.items():
                 if staged[token].state!='SYNCING': continue
+                actual=staged[token].best()
+                if None in actual and all(x==y or (x is None and y==i) for i,(x,y) in enumerate(zip(actual,expected))):
+                    # Empty side 0/1 indicators are not actual quotes. Never credit these.
+                    self.counters['best_empty_side']+=1
+                    continue
                 self.counters['best_compared']+=1
                 if staged[token].best()!=expected:
                     self.counters['best_mismatched']+=1
-                    raise ValueError('best quote mismatch')
+                    mismatch=True
+            if mismatch:raise ValueError('best quote mismatch')
         except (ValueError,TypeError,KeyError,InvalidOperation) as e:
             self.counters['rejected_messages']+=1
-            self.invalidate(f'atomic frame rejected: {e}',conn=conn)
+            self.last_error=str(e)
+            if scoped:
+                for token in affected:
+                    b=self.books[token]
+                    if b.connection in (None,conn):b.invalidate(f'atomic frame rejected: {e}')
+            else:self.invalidate(f'atomic frame rejected: {e}',conn=conn)
             return False
         self.books.update(staged); self.counters['applied_book_events']+=applied
         return True
@@ -178,7 +224,7 @@ class Rebuilder:
         if not equal:
             self.counters['full_depth_mismatched']+=1;b.invalidate('same observed identity/hash/time but full-depth mismatch')
         else:self.counters['recorded_depth_matched']+=1
-        return {'status':'MATCHED_POINT_UNPROVEN_CONTINUITY' if equal else 'MISMATCH','strict_valid':False,'rest_record_seq':obs.header['record_seq'],'book_record_seq':b.last_record_seq}
+        return {'token':token,'status':'MATCHED_POINT_UNPROVEN_CONTINUITY' if equal else 'MISMATCH','strict_valid':False,'rest_record_seq':obs.header['record_seq'],'book_record_seq':b.last_record_seq}
 
     def compare_depth(self,token,reference,*,comparable=False):
         """Diagnostics only. Caller cannot grant strict validity. No verified REST/WS watermark yet."""
@@ -192,6 +238,6 @@ class Rebuilder:
 
     def summary(self):
         return {'counters':self.counters,'strict_valid_events':0,'strict_valid_observation_time':None,
-                'strict_valid_note':'not implemented; no official strict admission',
+                'strict_valid_note':'BLOCKED: no verifiable Polymarket upstream sequence',
                 'books':{k:{'outcome':b.outcome,'state':b.state,'interval_id':b.interval_id,'candidate_interval_id':b.candidate_interval_id,
                             'bids':{str(p):str(q) for p,q in b.bids.items()},'asks':{str(p):str(q) for p,q in b.asks.items()},'reason':b.reason} for k,b in self.books.items()}}

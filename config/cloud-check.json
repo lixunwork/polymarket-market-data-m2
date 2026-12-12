@@ -1,0 +1,18 @@
+{
+  "codec": "zstd1",
+  "reserve_bytes": 30000000000,
+  "condition_cap": 36,
+  "token_cap": 72,
+  "max_connections": 2,
+  "discovery_seconds": 20,
+  "pages": 1,
+  "page_size": 5,
+  "max_controls": 4,
+  "scout_count": 4,
+  "binance": false,
+  "queue_records": 4096,
+  "queue_bytes": 67108864,
+  "batch_seconds": 1,
+  "max_payload": 8388608,
+  "batch_records": 2000
+}

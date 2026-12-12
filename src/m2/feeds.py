@@ -1,4 +1,4 @@
-"""Bounded public WS probe, not a long-run collector. Never uses trading credentials."""
+"""Public WS transport for bounded diagnostics and supervised sessions. Never uses trading credentials."""
 from __future__ import annotations
 import asyncio
 import json
@@ -29,9 +29,9 @@ async def capture_once(rec,source,url,subscription,seconds,*,connector=None):
     return await capture_connection(rec,source,url,subscription,seconds,connector=connector)
 
 
-async def capture_connection(rec,source,url,subscription,seconds=None,*,connector=None,stop_event=None):
+async def capture_connection(rec,source,url,subscription,seconds=None,*,connector=None,stop_event=None,refresh=None):
     """Single connection for the runtime supervisor, without artificial periodic reconnect.
-    No automatic proxy or auth, no execution at module import. A caller supplies
+    Inherited proxy settings, no auth, no execution at module import. A caller supplies
     a shutdown event for an indefinite connection.
     """
     if seconds is None and stop_event is None: raise ValueError('shutdown event required for continuous connection')
@@ -44,7 +44,7 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
     reason='probe duration reached'; ok=False; opened=False; retriable=True; http_status=None
     try:
         async with asyncio.timeout(seconds):
-            async with connector(url,open_timeout=min(seconds,5) if seconds is not None else 5,max_size=rec.max_payload,max_queue=4,proxy=None,close_timeout=2) as ws:
+            async with connector(url,open_timeout=min(seconds,5) if seconds is not None else 5,max_size=rec.max_payload,max_queue=4,proxy=True,close_timeout=2) as ws:
                 opened=True
                 control('connection_open',{'url':url})
                 if subscription is not None:
@@ -56,7 +56,16 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
                 pong_deadline=None
                 while True:
                     if rec.stop.is_set(): reason='recorder stopped'; retriable=False; break
-                    if stop_event is not None and stop_event.is_set(): reason='operator stop'; retriable=False; break
+                    stopping=stop_event is not None and stop_event.is_set()
+                    if stopping or (refresh is not None and refresh(conn)):
+                        reason='operator stop' if stopping else 'request fresh snapshot'
+                        retriable=not stopping
+                        if source=='polymarket' and subscription and 'assets_ids' in subscription:
+                            change={'assets_ids':subscription['assets_ids'],'operation':'unsubscribe'}
+                            control('unsubscribe_attempt',change)
+                            await ws.send(json.dumps(change))
+                            control('unsubscribe_sent',{'server_acknowledged':False})
+                        break
                     if pong_deadline is not None and time.monotonic()>=pong_deadline: raise TimeoutError('application heartbeat not acknowledged')
                     if source=='polymarket' and time.monotonic()>=next_ping:
                         rec.receive(source,'heartbeat_attempt',conn,b'PING'); await ws.send('PING'); next_ping=time.monotonic()+10
@@ -76,7 +85,7 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
         reason=f'{type(e).__name__}: {e}'
         sent=getattr(e,'sent',None); received=getattr(e,'rcvd',None)
         http_status=getattr(getattr(e,'response',None),'status_code',None)
-        if http_status is not None and 400<=http_status<500 or getattr(received,'code',None)==1008:
+        if http_status is not None and 400<=http_status<500 or getattr(received,'code',None) in (1008,4001,4008):
             retriable=False  # authorization, policy and rate-limit failures are not bypassed
         # A WS message rejected by the transport never reached Recorder.receive.
         # Do not count it as received or claim a known missing frame count.
@@ -112,7 +121,7 @@ async def capture_reconnecting(rec,source,url,subscription,seconds,*,connector=N
     return outcomes
 
 
-async def supervise_feed(rec,source,url,subscription,stop_event,*,connector=None,base_backoff=1,max_backoff=30):
+async def supervise_feed(rec,source,url,subscription,stop_event,*,connector=None,base_backoff=1,max_backoff=30,refresh=None):
     """Continuous supervisor. The recorder owns stop-on-integrity-failure; reconnects
     mark gaps; 4xx/policy or capacity errors halt this source. Operator controls
     the lifespan. No service is enabled by this module.
@@ -120,7 +129,7 @@ async def supervise_feed(rec,source,url,subscription,stop_event,*,connector=None
     if not 0.01<=base_backoff<=max_backoff<=300: raise ValueError('invalid reconnect bounds')
     failures=0; attempts=0; last=None
     while not stop_event.is_set() and not rec.stop.is_set():
-        last=await capture_connection(rec,source,url,subscription,connector=connector,stop_event=stop_event)
+        last=await capture_connection(rec,source,url,subscription,connector=connector,stop_event=stop_event,refresh=refresh)
         attempts+=1
         if not last['retriable'] or stop_event.is_set() or rec.stop.is_set(): break
         failures=1 if last['received_message'] else min(failures+1,20)

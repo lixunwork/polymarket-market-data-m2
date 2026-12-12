@@ -1,3 +1,17 @@
+# Polymarket M2 开发审核版
+
+基线为 `801e8fe569523ab3eb31e1c090d48da54805409a`。本版沿用 Recorder、M2SEG/M2CMP、SQLite Manifest、Rebuilder 与分组选择器。当前处于开发审核阶段，未批准正式录制。
+
+- [部署、停止、恢复和回滚](docs/operations.md)
+- [数据口径和限制](docs/engineering.md)
+- 生产入口为 `python -m m2.service`、`python -m m2.processor` 和 `python -m m2.monitor`，默认配置在 `config/production.json`。没有自动安装或启用服务的操作。
+- `scripts/bootstrap.sh` 在独立目录创建虚拟环境并运行测试。交付包的 evidence 目录记录本次实际结果。仓库中原有 reports、docs/phase-next.md、config/prototype.json 和以下英文说明仅供追溯旧版本。
+- 请从压缩包内的 Git bundle 克隆，再执行依赖 Git 的脚本。源码目录为同一提交的只读快照。
+
+---
+
+## 旧版说明
+
 # Polymarket M2 - isolated development checkpoint
 
 Status: NOT production ready, NOT the final Development Review. Phase A partially verified, phase B prototype, early phase C. No trading code, no automatic long-running collector, no installed systemd service. This repository is separate from Bot1/Bot2/Hermes and contains no credentials.

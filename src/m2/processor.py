@@ -1,0 +1,584 @@
+"""Independent L1 read-only tail. An immutable segment is the transaction and replay unit."""
+
+import argparse
+import collections
+import contextlib
+import fcntl
+import json
+import signal
+import sqlite3
+import time
+import shutil
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+from .storage import manifest_read, Store, _segment_path, read_records, canonical
+from .orderbook import Book, Rebuilder
+from .external import ExternalRebuilder, SOURCES
+from .rest_records import RestJoin
+from .admission import Intervals, mirror, admission
+from . import checkpoint
+from .service import atomic, resources, log_to
+
+SCHEMA = """
+PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS frames(session TEXT,seq INTEGER,source TEXT,conn TEXT,kind TEXT,
+  recv_ns INTEGER,recv_mono INTEGER,dequeued INTEGER,fsync_ns INTEGER,fsync_mono INTEGER,
+  applied_ns INTEGER,applied_mono INTEGER,exchange_ms TEXT,offset_ns INTEGER,
+  processing_ns INTEGER,accepted INTEGER,PRIMARY KEY(session,seq)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS history(session TEXT,seq INTEGER,observed_ns INTEGER,subject TEXT,
+  kind TEXT,data TEXT,PRIMARY KEY(session,subject,kind,seq)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS restart(slot INTEGER PRIMARY KEY,version INTEGER,pos INTEGER,seg TEXT,digest TEXT,body BLOB);
+CREATE TABLE IF NOT EXISTS done(id TEXT PRIMARY KEY,digest TEXT,session TEXT,last_seq INTEGER);
+"""
+
+
+def metric(ok, total, failed=0):
+    if not 0 <= ok + failed <= total:
+        raise ValueError((ok, total, failed))
+    return dict(
+        numerator=ok,
+        denominator=total,
+        failed=failed,
+        unchecked=total - ok - failed,
+        ratio=ok / total if total else None,
+    )
+
+
+def asof(db, session, subject, kind, seq):
+    row = db.execute(
+        "SELECT observed_ns,data FROM history WHERE session=? AND subject=? AND kind=? AND seq<=? ORDER BY seq DESC LIMIT 1",
+        (session, subject, kind, seq),
+    ).fetchone()
+    return None if not row else (row[0], json.loads(row[1]))
+
+
+class Stats:
+    def __init__(self):
+        self.series = {}
+
+    def add(self, k, v):
+        if v is None:
+            return
+        x = self.series.setdefault(k, dict(n=0, total_ns=0, min_ns=v, max_ns=v))
+        x.update(
+            n=x["n"] + 1,
+            total_ns=x["total_ns"] + v,
+            min_ns=min(x["min_ns"], v),
+            max_ns=max(x["max_ns"], v),
+        )
+
+    def report(self):
+        return {
+            k: dict(v, mean_ns=v["total_ns"] / v["n"]) for k, v in self.series.items()
+        }
+
+
+class Processor:
+    def __init__(self, db):
+        db.executescript(SCHEMA)
+        self.db = db
+        self.gate = Intervals(db)
+        self.ext = ExternalRebuilder(strict_bridge=True)
+        self.poly = Rebuilder({}, managed=True)
+        self.join = RestJoin()
+        self.stats = Stats()
+        self.errors = collections.Counter()
+        self.count = collections.Counter()
+        self.session = None
+        self.seq = 0
+        self.offset = None
+        self.members = {}
+        self.confirmed = set()
+        self.last = None
+        self.focus = set()
+        self.checks = []
+        self.example = {}
+        self.requests = set()
+        self.waiting = {}
+        self.boot = None
+
+    def history(self, h, subject, kind, data, observed=None):
+        self.db.execute(
+            "INSERT OR IGNORE INTO history VALUES(?,?,?,?,?,?)",
+            (
+                self.session,
+                self.seq,
+                observed or h["recv_utc_ns"],
+                subject,
+                kind,
+                canonical(data).decode(),
+            ),
+        )
+
+    def metadata(self, h, ob):
+        if ob.status != 200 or h["source"] != "polymarket":
+            return
+        u = urlsplit(ob.url)
+        data = json.loads(ob.raw)
+        ns = ob.header["recv_utc_ns"]
+        if u.path in ("/events/keyset", "/markets/keyset"):
+            for item in data.get("events", data.get("markets", [])):
+                for m in item.get("markets", [item]):
+                    if m.get("conditionId"):
+                        self.history(
+                            h,
+                            m["conditionId"],
+                            "market",
+                            dict(
+                                market=m,
+                                parent={k: v for k, v in item.items() if k != "markets"}
+                                if "markets" in item
+                                else None,
+                            ),
+                            ns,
+                        )
+        else:
+            token = parse_qs(u.query)["token_id"][0]
+            if u.path == "/book":
+                data = {k: v for k, v in data.items() if k not in ("bids", "asks")}
+            self.history(h, token, u.path, data, ns)
+
+    def membership(self, h, d):
+        cid = d["cid"]
+        m = d["market"]
+        self.history(h, cid, "membership", d)
+        if d["action"] == "exit":
+            self.members.pop(cid, None)
+            for t in m["outcomes"]:
+                if t in self.poly.books:
+                    book = self.poly.books[t]
+                    book.invalidate("left selection", "DISCONNECTED")
+                    book.bids.clear()
+                    book.asks.clear()
+            return
+        for token, outcome in m["outcomes"].items():
+            b = self.poly.books.setdefault(token, Book(token, outcome))
+            if (
+                b.outcome != outcome
+                or self.poly.fixed_conditions.setdefault(token, cid) != cid
+            ):
+                raise ValueError("remapped outcome")
+        self.members[cid] = m
+
+    def poly_frame(self, h, p, ok):
+        if p in (b"PING", b"PONG"):
+            return []
+        try:
+            data = json.loads(p)
+            events = data if isinstance(data, list) else [data]
+            times = []
+            seen = set()
+            conn = h["connection_id"]
+            for e in events:
+                kind = e["event_type"]
+                self.count[kind] += 1
+                if "timestamp" in e:
+                    times.append(int(e["timestamp"]))
+                if kind in ("book", "price_change"):
+                    self.count["eligible_events"] += 1
+                    ids = [x["asset_id"] for x in e.get("price_changes", [e])]
+                    if (
+                        ok
+                        and ids
+                        and all(
+                            self.poly.books[t].interval_id
+                            and admission(self.poly.books[t]) == "VALID"
+                            for t in ids
+                        )
+                    ):
+                        self.count["strict_events"] += 1
+                    if ok:
+                        self.count["candidate_events"] += 1
+                if kind == "price_change":
+                    self.count["quote_opportunities"] += len(
+                        {c["asset_id"] for c in e["price_changes"]}
+                    )
+                if kind == "best_bid_ask":
+                    self.count["quote_opportunities"] += 1
+                if kind in ("tick_size_change", "last_trade_price", "market_resolved"):
+                    self.history(
+                        h, e.get("asset_id", e.get("market", "unknown")), kind, e
+                    )
+                if not ok:
+                    continue
+                if kind == "book" and e["asset_id"] in self.poly.subscriptions.get(
+                    (self.session, conn), set()
+                ):
+                    pair = (conn, e["asset_id"])
+                    if pair not in self.confirmed:
+                        if conn in self.waiting:
+                            self.waiting[conn][1].discard(pair[1])
+                        self.confirmed.add(pair)
+                        self.count["confirmed"] += 1
+                        self.history(
+                            h,
+                            pair[1],
+                            "snapshot_confirmation",
+                            dict(conn=conn, market=e.get("market")),
+                        )
+                if kind in ("price_change", "book"):
+                    seen.add(e.get("market"))
+            for cid in seen:
+                if cid not in self.members:
+                    continue
+                for token in self.members[cid]["outcomes"]:
+                    b = self.poly.books[token]
+                    b.interval_id = self.gate.step(h, "polymarket", conn, token, b)
+                a, b = [self.poly.books[t] for t in self.members[cid]["outcomes"]]
+                if a.outcome.lower() in ("down", "no"):
+                    a, b = b, a
+                if a.outcome.lower() not in ("up", "yes"):
+                    continue
+                if a.last_record_seq != self.seq or b.last_record_seq != self.seq:
+                    continue
+                try:
+                    if mirror(a, b) is not None:
+                        self.count["dedup_pairs"] += 1
+                except ValueError:
+                    self.count["mirror_mismatch"] += 1
+                    a.invalidate("mirror mismatch")
+                    b.invalidate("mirror mismatch")
+                    self.count["candidate_events"] -= sum(
+                        e.get("market") == cid
+                        and e["event_type"] in ("price_change", "book")
+                        for e in events
+                    )
+                    self.requests.add(conn)
+                    continue
+                if (
+                    "price_change" not in self.example
+                    and events[0]["event_type"] == "price_change"
+                ):
+                    self.example["price_change"] = dict(
+                        seq=self.seq,
+                        market=cid,
+                        asset=a.token,
+                        connection=conn,
+                        bid_ask=list(map(str, a.best())),
+                        sizes=[len(a.bids), len(a.asks)],
+                        state=admission(a),
+                        hash=a.state_hash,
+                        candidate=a.candidate_interval_id,
+                    )
+            return times
+        except (ValueError, KeyError, TypeError, AttributeError):
+            self.count["malformed"] += 1
+            return []
+
+    def apply(self, h, p, row):
+        start = time.monotonic_ns()
+        source, kind, conn = h["source"], h["stream_type"], h["connection_id"]
+        now = h["recv_mono_ns"]
+        times = []
+        ok = None
+        if self.session != h["session_id"]:
+            self.session = h["session_id"]
+            self.seq = 0
+            self.offset = None
+            self.last = None
+            self.boot = h["boot_id"]
+            self.members.clear()
+            self.focus.clear()
+            self.confirmed.clear()
+            self.gate.live.clear()
+            self.requests.clear()
+            self.poly.subscriptions.clear()
+            self.waiting.clear()
+        if h["record_seq"] != self.seq + 1 or h["boot_id"] != self.boot:
+            raise ValueError("session discontinuity")
+        self.seq += 1
+        if self.last is not None:
+            delta = max(0, now - self.last)
+            self.count["planned_condition_ns"] += len(self.members) * delta
+            if self.focus:
+                self.count["joint_planned_ns"] += delta
+            if any(k[0] == "polymarket" for k in self.gate.live):
+                qualified = {
+                    m["slug"]
+                    for m in self.members.values()
+                    if all(self.poly.books[t].interval_id for t in m["outcomes"])
+                }
+                self.count["valid_condition_ns"] += len(qualified) * delta
+                if self.focus and self.focus <= qualified:
+                    self.count["valid_joint_ns"] += delta
+        self.last = max(self.last or now, now)
+        if source == "m2_control":
+            d = json.loads(p)
+            if kind == "membership":
+                self.membership(h, d)
+            if kind == "selection":
+                self.focus = {
+                    m["slug"] for m in d["members"].values() if m["pool"] in ("A", "B")
+                } | set(d["missing_core"])
+                self.count["missing_core_observations"] += len(d["missing_core"])
+                self.history(h, "plan", kind, d)
+            if kind == "clock_observation":
+                self.offset = d["ntp_offset_ns"]
+                self.history(h, "clock", kind, d)
+        if kind in (
+            "connection_open",
+            "disconnect",
+            "subscription_attempt",
+            "unsubscribe_sent",
+            "subscription_sent",
+            "gap",
+        ):
+            self.count[source + "_" + kind] += 1
+            if kind == "subscription_attempt":
+                self.count["requested"] += len(json.loads(p)["assets_ids"])
+            if kind == "disconnect":
+                self.requests.discard(conn)
+                self.confirmed = {pair for pair in self.confirmed if pair[0] != conn}
+        ob = self.join.consume(h, p)
+        if ob:
+            try:
+                self.metadata(h, ob)
+            except (ValueError, TypeError, KeyError, AttributeError):
+                self.count["metadata_rejected"] += 1
+        ok = self.poly.apply(h, p)
+        if self.poly.last_check:
+            check = self.poly.last_check
+            if check["status"] != "UNALIGNED":
+                self.history(h, check["token"], "depth_check", check)
+                if len(self.checks) < 4:
+                    self.checks.append(check)
+                if check["status"] == "MISMATCH":
+                    self.requests.add(self.poly.books[check["token"]].connection[1])
+        if source == "polymarket" and kind == "subscription_attempt":
+            self.waiting[conn] = (now, set(json.loads(p)["assets_ids"]))
+        if source == "polymarket" and kind == "disconnect":
+            self.waiting.pop(conn, None)
+        for key, (since, pending) in self.waiting.items():
+            if pending and now - since > 15_000_000_000:
+                self.requests.add(key)
+        if source == "polymarket" and kind == "ws_message":
+            if ok is False:
+                self.errors[self.poly.last_error] += 1
+                self.requests.add(conn)
+            times = self.poly_frame(h, p, ok)
+        before = self.ext.counters["rejected"]
+        event = self.ext.apply(h, p)
+        if source in SOURCES:
+            if kind == "ws_message":
+                ok = self.ext.counters["rejected"] == before
+                if event:
+                    self.count[source + "_" + event["event_type"]] += 1
+                    times = (
+                        [event["exchange_event_ms"]]
+                        if event["exchange_event_ms"] is not None
+                        else []
+                    )
+                    self.history(
+                        h, event["symbol"], source + "/" + event["event_type"], event
+                    )
+            for (s, symbol), book in self.ext.books.items():
+                if source != s:
+                    continue
+                active = self.ext.connections.get(s, (None,))[0]
+                if kind in ("disconnect", "gap", "connection_open"):
+                    self.gate.live.pop((s, conn, symbol), None)
+                if active and (
+                    not book.bridged
+                    or (
+                        event
+                        and event["event_type"] == "depthUpdate"
+                        and event["symbol"] == symbol
+                    )
+                    or (
+                        ob
+                        and parse_qs(urlsplit(ob.url).query).get("symbol") == [symbol]
+                    )
+                ):
+                    self.gate.step(h, s, active, symbol, book)
+        applied = time.time_ns()
+        end = time.monotonic_ns()
+        self.stats.add("processing", end - start)
+        self.stats.add("receive_to_fsync", row["data_fsync_mono_ns"] - now)
+        q = h.get("dequeued_mono_ns")
+        if q is not None:
+            self.stats.add("queue", q - now)
+            self.stats.add("dequeue_to_fsync", row["data_fsync_mono_ns"] - q)
+        if kind == "ws_message":
+            for t in times:
+                lag = h["recv_utc_ns"] - t * 10**6
+                self.stats.add(source + "_receive_minus_event_unadjusted", lag)
+                if self.offset is not None:
+                    self.stats.add(
+                        source + "_offset_adjusted_event_age", lag - self.offset
+                    )
+        self.db.execute(
+            "INSERT OR IGNORE INTO frames VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                self.session,
+                self.seq,
+                source,
+                conn,
+                kind,
+                h["recv_utc_ns"],
+                now,
+                q,
+                row["data_fsync_utc_ns"],
+                row["data_fsync_mono_ns"],
+                applied,
+                end,
+                json.dumps(times),
+                self.offset,
+                end - start,
+                ok,
+            ),
+        )
+        self.count["records"] += 1
+
+    def segment(self, root, row, save=False):
+        if row["status"] != "COMMITTED":
+            raise ValueError("noncommitted segment")
+        path = _segment_path(root / "segments", row["filename"])
+        Store.validate(path, row)
+        with self.db:
+            for h, p in read_records(path):
+                self.apply(h, p, row)
+            if save:
+                checkpoint.save(self, row)
+            self.db.execute(
+                "INSERT OR IGNORE INTO done VALUES(?,?,?,?)",
+                (row["segment_id"], row["sha256"], row["session_id"], row["last_seq"]),
+            )
+
+    def report(self):
+        c = self.count
+        r = self.poly.counters
+        b = r["best_compared"]
+        bad = r["best_mismatched"]
+        return dict(
+            scope="derived diagnostic, no research release",
+            resources=resources(),
+            counts=dict(c),
+            counters=r,
+            frame_errors=dict(self.errors),
+            latency_ns=self.stats.report(),
+            external=self.ext.summary(),
+            strict_events=metric(
+                c["strict_events"],
+                c["eligible_events"],
+                c["eligible_events"] - c["candidate_events"],
+            ),
+            condition_time_ns=metric(
+                c["valid_condition_ns"], c["planned_condition_ns"]
+            ),
+            joint_focus_ns=metric(c["valid_joint_ns"], c["joint_planned_ns"]),
+            subscriptions=metric(c["confirmed"], c["requested"]),
+            same_ms_standalone_diagnostic=metric(
+                r["standalone_same_ms"] - r["standalone_same_ms_different"],
+                r["best_unaligned"],
+                r["standalone_same_ms_different"],
+            ),
+            best=metric(b - bad, c["quote_opportunities"], bad),
+            best_compared_only=metric(b - bad, b, bad),
+            full_depth=metric(
+                r["recorded_depth_matched"],
+                r["recorded_depth_aligned"] + r["recorded_depth_unaligned"],
+                r["full_depth_mismatched"],
+            ),
+            examples=self.example,
+            depth_evidence=self.checks,
+            qualification="Polymarket BLOCKED: no native continuity proof. Binance only sequence and independently checked public depth.",
+            network="event age includes upstream processing, clock error and network; one-way transit unavailable",
+            settlement="BLOCKED",
+            trial="pending",
+        )
+
+
+def process(raw, out, follow=False, stop=lambda: False):
+    out.mkdir(parents=True, exist_ok=True)
+    with (
+        open(out / "l1.lock", "a") as lock,
+        contextlib.closing(sqlite3.connect(out / "l1.sqlite")) as db,
+    ):
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        p = Processor(db)
+        last = 0
+        # Refuse to mix different raw datasets in one derived ledger.
+        if (raw / "manifest.sqlite").exists():
+            with contextlib.closing(manifest_read(raw)) as m:
+                for sid, digest in db.execute("SELECT id,digest FROM done"):
+                    old = m.execute(
+                        "SELECT sha256,status FROM segments WHERE segment_id=?", (sid,)
+                    ).fetchone()
+                    if not old or old[0] != digest or old[1] != "COMMITTED":
+                        raise ValueError("derived root does not match raw data")
+                last = checkpoint.restore(p, m)
+        while not stop():
+            if not (raw / "manifest.sqlite").exists():
+                if follow:
+                    time.sleep(0.3)
+                    continue
+                raise FileNotFoundError(raw)
+            with contextlib.closing(manifest_read(raw)) as m:
+                rows = m.execute(
+                    "SELECT rowid,* FROM segments WHERE rowid>? ORDER BY rowid LIMIT 32",
+                    (last,),
+                ).fetchall()
+            for row in rows:
+                if row["status"] == "PREPARED" and follow:
+                    time.sleep(0.1)
+                    break
+                if shutil.disk_usage(out).free < 30_000_000_000 + 64 * 1024**2:
+                    raise OSError("L1 disk safety reserve")
+                p.segment(
+                    raw,
+                    row,
+                    save=row["segment_no"] % 10 == 0
+                    or (not follow and row is rows[-1]),
+                )
+                last = row["rowid"]
+                if stop():
+                    break
+            report = p.report()
+            atomic(out / "quality.json", report)
+            if follow:
+                # An organically restored snapshot cancels stale refresh requests.
+                affected = {
+                    b.connection[1]
+                    for b in p.poly.books.values()
+                    if b.connection and b.state == "POLLUTED"
+                }
+                affected.update(
+                    conn for conn, (_, pending) in p.waiting.items() if pending
+                )
+                p.requests.intersection_update(affected)
+                atomic(
+                    out / "l1.json",
+                    dict(
+                        resources(),
+                        last=last,
+                        session=p.session,
+                        resync=sorted(p.requests),
+                        seq=p.seq,
+                    ),
+                )
+            if not follow and len(rows) < 32:
+                break
+            if len(rows) < 32:
+                time.sleep(0.4)
+        return p.report()
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("raw", type=Path)
+    a.add_argument("out", type=Path)
+    a.add_argument("--follow", action="store_true")
+    args = a.parse_args()
+    log_to(args.out, "l1")
+    done = []
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: done.append(True))
+    print(
+        json.dumps(
+            process(args.raw, args.out, args.follow, lambda: bool(done)), indent=2
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

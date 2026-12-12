@@ -35,11 +35,11 @@ def fixtures():
 
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--root',type=Path,required=True); p.add_argument('--rate',type=int,required=True); p.add_argument('--seconds',type=int,default=5); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--root',type=Path,required=True); p.add_argument('--codec',choices=('none','zstd1','zstd3'),default='zstd1'); p.add_argument('--rate',type=int,required=True); p.add_argument('--seconds',type=int,default=5); a=p.parse_args()
     if a.rate<=0 or not 1<=a.seconds<=30: p.error('invalid test limits')
     if a.root.exists(): p.error('new isolated output directory required')
     f=fixtures(); expected=[]; kinds=collections.Counter(); errors=[]
-    r=Recorder(a.root,reserve_bytes=0,batch_records=2000,batch_bytes=8*1024**2,batch_seconds=1)
+    r=Recorder(a.root,codec=a.codec,reserve_bytes=30_000_000_000,batch_records=2000,batch_bytes=8*1024**2,batch_seconds=1)
     target=a.rate*a.seconds; t0=time.monotonic(); cpu0=time.process_time()
     for i in range(target):
         if i%max(1,a.rate//200)==0:
@@ -58,6 +58,6 @@ def main():
         issues=[dict(row) for row in db.execute('SELECT * FROM issues')]
     sizes=sorted(map(len,expected)); n=len(sizes)
     def pct(q): return sizes[min(n-1,int((n-1)*q))] if n else None
-    summary={'provenance':'local sandbox; example repeated plus synthetic shaped payloads; no real market distribution or Sony performance proof', 'target_rate':a.rate,'target_duration_s':a.seconds,'target_messages':target,'actual_send_duration_s':send_end-t0,'total_duration_s':t1-t0,'offered_rate':n/(send_end-t0),'admitted':n,'committed':len(output),'byte_mismatches':mismatches,'message_kinds':dict(kinds),'payload_bytes':sum(sizes),'payload_size_bytes':{'min':pct(0),'p50':pct(.5),'p95':pct(.95),'p99':pct(.99),'max':pct(1)},'cpu_process_seconds':cpu,'one_core_percent':100*cpu/(t1-t0),'maxrss_kib_process':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,'segments':len(segs),'segment_bytes':sum(x['size_bytes'] for x in segs),'manifest_issues':issues,'recorder':stats,'errors':errors}
+    summary={'codec':a.codec,'provenance':'local sandbox; example repeated plus synthetic shaped payloads; no real market distribution or Sony performance proof', 'target_rate':a.rate,'target_duration_s':a.seconds,'target_messages':target,'actual_send_duration_s':send_end-t0,'total_duration_s':t1-t0,'offered_rate':n/(send_end-t0),'admitted':n,'committed':len(output),'byte_mismatches':mismatches,'message_kinds':dict(kinds),'payload_bytes':sum(sizes),'payload_size_bytes':{'min':pct(0),'p50':pct(.5),'p95':pct(.95),'p99':pct(.99),'max':pct(1)},'cpu_process_seconds':cpu,'one_core_percent':100*cpu/(t1-t0),'maxrss_kib_process':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,'segments':len(segs),'segment_bytes':sum(x['size_bytes'] for x in segs),'manifest_issues':issues,'recorder':stats,'errors':errors}
     print(json.dumps(summary,indent=2)); assert not errors and not stats['failure'] and mismatches==0 and len(output)==target and not issues,summary
 if __name__=='__main__': main()

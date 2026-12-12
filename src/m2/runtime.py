@@ -5,7 +5,6 @@ import asyncio
 import json
 from .feeds import supervise_feed
 from .rest import capture_rest_once, validate_public_url
-from .recorder import RecordingStopped
 from .time_sync import observe_clock
 
 
@@ -15,7 +14,7 @@ async def run_collectors(rec, specs, stop_event, *, rest_urls=(), rest_interval=
     for url in rest_urls: validate_public_url(url)
     # Separate tasks; local persistence integrity failure stops admission for all.
     def control(kind,obj):rec.receive('m2_control',kind,'runtime',json.dumps(obj,separators=(',',':')).encode())
-    control('capture_plan',{'sources':[{'source':x[0],'subscription':x[2]} for x in specs],'rest_urls':list(rest_urls),'route':'explicit direct only','settlement_reference':'MISSING / provider access not verified'})
+    control('capture_plan',{'sources':[{'source':x[0],'subscription':x[2]} for x in specs],'rest_urls':list(rest_urls),'route':'system environment','settlement_reference':'MISSING / provider access not verified'})
     if plan is not None:control('market_selection_plan',plan)
     async def clocks():
         while not stop_event.is_set() and not rec.stop.is_set():

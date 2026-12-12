@@ -1,4 +1,4 @@
-"""One read-only, allowlisted REST request. No auth, no automatic proxy, no redirect."""
+"""One read-only, allowlisted REST request. No auth, inherited network route, no redirect."""
 from __future__ import annotations
 import json
 import http.client
@@ -25,20 +25,20 @@ def validate_public_url(url):
     if u.scheme!='https' or u.hostname not in HOSTS or u.username or u.password or u.fragment or u.port not in (None,443) or u.path not in HOSTS[u.hostname][1]:
         raise ValueError('only approved public GET endpoints')
     # Reject credential-like fields before logging any URL; only public filters.
-    allowed={'limit','cursor','after_cursor','token_id','symbol','symbols','active','closed','archived','event_id','slug','condition_id','protocol_version','order','ascending','offset'}
+    allowed={'limit','cursor','after_cursor','token_id','symbol','symbols','active','closed','archived','event_id','slug','condition_id','protocol_version','version','tag_id','order','ascending','offset'}
     if any(k not in allowed for k,v in urllib.parse.parse_qsl(u.query,keep_blank_values=True)):
         raise ValueError('unapproved public query field')
     return u
 
 
-def capture_rest_once(rec,url,*,timeout=5.0,opener=None):
+def capture_rest_once(rec,url,*,timeout=5.0,opener=None,include_body=False):
     u=validate_public_url(url)
     if not 0<timeout<=10: raise ValueError('probe timeout out of bounds')
     source=HOSTS[u.hostname][0]; conn=uuid.uuid4().hex
     if opener is None:
-        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open
+        opener=urllib.request.build_opener(NoRedirect()).open
     def ctl(kind,data): return rec.receive(source,kind,conn,json.dumps(data,separators=(',',':')).encode())
-    ctl('rest_request',{'url':url,'method':'GET','route':'direct','accept_encoding':'identity'})
+    ctl('rest_request',{'url':url,'method':'GET','route':'system environment','accept_encoding':'identity'})
     request=urllib.request.Request(url,method='GET',headers={'Accept-Encoding':'identity','Accept':'application/json','User-Agent':'M2-isolated-probe/0.1'})
     status=None
     try:
@@ -48,7 +48,7 @@ def capture_rest_once(rec,url,*,timeout=5.0,opener=None):
             status=int(f.status)
             all_headers=dict(f.headers.items())
             # Keep relevant public response metadata; never persist cookies or authorization headers.
-            headers={k:v for k,v in all_headers.items() if k.lower() not in ('set-cookie','cookie','authorization','proxy-authorization')}
+            headers={k:v for k,v in all_headers.items() if k.lower() in ('date','age','content-type','content-encoding','content-length','transfer-encoding','retry-after','last-modified','x-cache','cf-cache-status','x-mbx-used-weight-1m')}
             declared=next((v for k,v in headers.items() if k.lower()=='content-length'),None)
             transfer=next((v for k,v in headers.items() if k.lower()=='transfer-encoding'),'')
             try:
@@ -69,7 +69,7 @@ def capture_rest_once(rec,url,*,timeout=5.0,opener=None):
             return {'source':source,'url':url,'ok':False,'status':status,'reason':'content length mismatch'}
         seq=rec.receive(source,'rest_response',conn,raw,received=received)
         ctl('rest_response_metadata',{'response_record_seq':seq,'status':status,'headers':headers,'body_complete':True})
-        return {'source':source,'url':url,'status':status,'ok':200<=status<300,'bytes':len(raw)}
+        return {'source':source,'url':url,'status':status,'ok':200<=status<300,'bytes':len(raw),**({'body':raw,'observed_ns':received[0],'response_seq':seq} if include_body else {})}
     except RecordingStopped:
         raise
     except Exception as e:

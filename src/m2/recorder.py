@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from .storage import Store, StorageError, MAX_PAYLOAD, DEFAULT_PAYLOAD
+from .storage import Store, MAX_PAYLOAD, DEFAULT_PAYLOAD
 
 class RecordingStopped(RuntimeError): pass
 
@@ -99,7 +99,8 @@ class Recorder:
                     self.wake.wait(timeout=min(0.01,self.batch_seconds)); self.wake.clear(); continue
                 with self.lock:
                     self.pending_bytes-=len(p)
-                    self.stats['queue_wait_max_ns']=max(self.stats['queue_wait_max_ns'],time.monotonic_ns()-h['recv_mono_ns'])
+                    h['dequeued_mono_ns']=time.monotonic_ns()
+                    self.stats['queue_wait_max_ns']=max(self.stats['queue_wait_max_ns'],h['dequeued_mono_ns']-h['recv_mono_ns'])
                 # A single bounded large message may exceed the soft batch target.
                 # Flush before appending when it would grow an existing batch beyond target.
                 if batch and bsize+len(p)>self.batch_bytes:

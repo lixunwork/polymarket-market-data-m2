@@ -12,9 +12,16 @@ SYMBOLS={'BTCUSDT','ETHUSDT'}
 
 def decode_external(h,p):
     if h['source'] not in SOURCES or h['stream_type']!='ws_message':return None
-    obj=json.loads(p);data=obj.get('data',obj);kind=data.get('e')
+    obj=json.loads(p)
+    if not isinstance(obj,dict):raise ValueError('invalid envelope')
+    data=obj.get('data',obj)
+    if not isinstance(data,dict):raise ValueError('invalid event')
+    kind=data.get('e')
     if kind is None and all(x in data for x in ('b','B','a','A','u','s')):kind='bookTicker'
     symbol=data.get('s')
+    if h['source']=='binance_futures_market' and kind!='aggTrade':raise ValueError('wrong market stream')
+    if h['source']=='binance_futures_public' and kind not in ('depthUpdate','bookTicker'):raise ValueError('wrong public stream')
+    if h['source']=='binance_spot' and kind=='aggTrade':raise ValueError('unexpected spot aggregate')
     if symbol not in SYMBOLS or kind not in ('trade','aggTrade','bookTicker','depthUpdate'):raise ValueError('unsupported event or symbol')
     if h['source'].startswith('binance_futures') and data.get('st',1)!=1:raise ValueError('not USD-M venue')
     for key in ('E','T'):
@@ -40,7 +47,7 @@ class DepthBook:
         self.source=source;self.symbol=symbol;self.futures=source=='binance_futures_public';self.max_events=max_events;self.max_bytes=max_bytes;self.max_levels=max_levels
         self.reset('UNINITIALIZED')
     def reset(self,state='DISCONNECTED'):
-        self.state=state;self.bids={};self.asks={};self.pending=[];self.pending_bytes=0;self.last=None;self.bridged=False
+        self.state=state;self.bids={};self.asks={};self.pending=[];self.pending_bytes=0;self.last=None;self.bridged=False;self.checked_id=None
     def _apply(self,data):
         U,u=sequence(data['U']),sequence(data['u'])
         if U>u:raise ValueError('reversed sequence range')
@@ -81,7 +88,8 @@ class DepthBook:
         except (ValueError,TypeError,KeyError,InvalidOperation):self.reset('POLLUTED');return False
 
 class ExternalRebuilder:
-    def __init__(self):
+    def __init__(self,*,strict_bridge=False):
+        self.strict_bridge=strict_bridge;self.comparisons=0;self.mismatches=0;self.unaligned=0
         self.books={(s,sym):DepthBook(s,sym) for s in ('binance_spot','binance_futures_public') for sym in sorted(SYMBOLS)}
         self.join=RestJoin();self.session=None;self.last_seq=0;self.connections={};self.frames={};self.counters={'decoded':0,'rejected':0,'missing_event_timestamp':0,'snapshot_applied':0,'snapshot_unaligned':0}
     def apply(self,h,p):
@@ -92,7 +100,7 @@ class ExternalRebuilder:
         self.last_seq=seq;ob=self.join.consume(h,p)
         if source not in SOURCES:return None
         if kind in ('connection_open','disconnect','gap'):
-            # REST gaps do not identify a WS connection. Conservatively invalidate source depth.
+            if kind!='connection_open' and self.connections.get(source,(None,))[0]!=h['connection_id']:return None
             for k,book in self.books.items():
                 if k[0]==source:book.reset('SYNCING' if kind=='connection_open' else 'DISCONNECTED')
             if kind=='connection_open':self.connections[source]=(h['connection_id'],seq);self.frames[source]=0
@@ -103,11 +111,28 @@ class ExternalRebuilder:
             if u.path in ('/api/v3/depth','/fapi/v1/depth'):
                 syms=parse_qs(u.query).get('symbol',[]);conn=self.connections.get(source)
                 try:
+                    if (source=='binance_spot')!=(u.hostname=='api.binance.com'):raise ValueError('snapshot source mismatch')
                     if ob.status!=200 or len(syms)!=1 or not conn or ob.request_seq<conn[1]:raise ValueError('snapshot not within current connection')
                     book=self.books[(source,syms[0])]
-                    if book.snapshot(json.loads(ob.raw)):self.counters['snapshot_applied']+=1
+                    snap=json.loads(ob.raw)
+                    if book.bridged:
+                        if sequence(snap['lastUpdateId'])!=book.last:
+                            self.unaligned+=1;return None
+                        # Compare every independently visible level, clipped to the API depth.
+                        bid,ask=levels(snap['bids']),levels(snap['asks'])
+                        limit=int(parse_qs(u.query).get('limit',['100'])[0])
+                        if not 1<=limit<=5000 or not bid or not ask:raise ValueError('invalid comparable depth')
+                        self.comparisons+=1
+                        if bid!=dict(sorted(book.bids.items(),reverse=True)[:limit]) or ask!=dict(sorted(book.asks.items())[:limit]):
+                            self.mismatches+=1;book.reset('POLLUTED')
+                        else:book.checked_id=book.last
+                        return None
+                    if self.strict_bridge:
+                        if not book.pending or (not book.futures and snap['lastUpdateId']<book.pending[0]['U']):
+                            self.counters['snapshot_unaligned']+=1;return None
+                    if book.snapshot(snap):self.counters['snapshot_applied']+=1
                     else:self.counters['snapshot_unaligned']+=1
-                except (KeyError,TypeError,ValueError):self.counters['snapshot_unaligned']+=1
+                except (KeyError,TypeError,ValueError,InvalidOperation):self.counters['snapshot_unaligned']+=1
         if kind!='ws_message':return None
         try:
             conn=self.connections.get(source)
@@ -115,11 +140,16 @@ class ExternalRebuilder:
             self.frames[source]=h['frame_seq'];event=decode_external(h,p);self.counters['decoded']+=1
             if event['exchange_event_ms'] is None:self.counters['missing_event_timestamp']+=1
             if event['event_type']=='depthUpdate' and (source,event['symbol']) in self.books:
-                if not self.books[(source,event['symbol'])].delta(event['raw'],len(p)):self.counters['rejected']+=1
+                book=self.books[(source,event['symbol'])]
+                if book.state=='POLLUTED':book.reset('SYNCING')
+                if not book.delta(event['raw'],len(p)):
+                    self.counters['rejected']+=1
             return event
         except (ValueError,KeyError,TypeError,InvalidOperation):
-            for k,book in self.books.items():
-                if k[0]==source:book.reset('POLLUTED')
+            if self.connections.get(source,(None,))[0]==h['connection_id']:
+                self.frames[source]=h['frame_seq']
+                for k,book in self.books.items():
+                    if k[0]==source:book.reset('POLLUTED')
             self.counters['rejected']+=1;return None
     def summary(self):
-        return {'counters':self.counters,'depth':{f'{s}/{sym}':{'state':b.state,'update_id':b.last,'known_bid_levels':len(b.bids),'known_ask_levels':len(b.asks)} for (s,sym),b in self.books.items()},'complete_exchange_depth_proven':False,'settlement_reference_proven':False}
+        return {'compared':self.comparisons,'mismatch':self.mismatches,'unaligned':self.unaligned,'counters':self.counters,'depth':{f'{s}/{sym}':{'state':b.state,'update_id':b.last,'known_bid_levels':len(b.bids),'known_ask_levels':len(b.asks)} for (s,sym),b in self.books.items()},'complete_exchange_depth_proven':False,'settlement_reference_proven':False}
