@@ -47,6 +47,7 @@ class Book:
     last_record_seq: int|None=None
     condition_id: str|None=None
     state_hash: str|None=None
+    disputed_ms: int|None=None
     def best(self):
         return max(self.bids,default=None), min(self.asks,default=None)
     def invalidate(self,reason,state='POLLUTED'):
@@ -147,6 +148,8 @@ class Rebuilder:
                     if token in self.fixed_conditions and e.get('market')!=self.fixed_conditions[token]:raise ValueError('fixed condition mismatch')
                 if et=='book':
                     b=get(e['asset_id']); ts=event_time(e['timestamp'])
+                    if b.disputed_ms is not None and ts<=b.disputed_ms:
+                        raise ValueError('snapshot must advance beyond disputed timestamp')
                     if b.connection==conn and b.exchange_timestamp_ms is not None and ts<b.exchange_timestamp_ms: raise ValueError('stale WS snapshot')
                     incoming=(levels(e['bids']), levels(e['asks']))
                     if (b.state=='SYNCING' and b.connection==conn and b.condition_id==e.get('market')
@@ -234,6 +237,9 @@ class Rebuilder:
             k='ws_same_marker_match' if equal else 'ws_same_marker_conflict'
             self.counters[k]=self.counters.get(k,0)+1
         if equal:return
+        # The staged copy is discarded on rejection. Keep the fence on
+        # the real book across retries, reconnects and checkpoint restore.
+        self.books[b.token].disputed_ms=b.exchange_timestamp_ms
         change=[]
         for side,(before,after) in enumerate(zip(old,incoming)):
             for price in sorted(before.keys() | after.keys()):

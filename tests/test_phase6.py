@@ -68,6 +68,17 @@ class Phase6(unittest.TestCase):
                 query(old, old + 1)
         self.assertEqual(self.t.build()["grades"], q["grades"])
 
+    def test_retransmitted_disputed_snapshot_cannot_seed_recovery(self):
+        bad = snap()
+        bad["bids"][1]["size"] = "3.4"
+        q = self.feed(snap(), bad, bad, change(), snap(ts=102), change(103))
+        self.assertEqual(q["grades"]["polymarket.B"], 2)
+        self.assertEqual(q["grades"]["polymarket.C"], 4)
+        self.assertEqual(
+            q["frame_errors"]["snapshot must advance beyond disputed timestamp"], 1
+        )
+        self.assertEqual(self.t.rows()[-1][:3], (8, 9, "B"))
+
     def test_joint_revocation_counted_once(self):
         e = change(qty="8")
         e["price_changes"].append(dict(e["price_changes"][0], asset_id="2"))
