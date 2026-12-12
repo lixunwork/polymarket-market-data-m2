@@ -8,7 +8,7 @@ test -d diagnostics && test -d data
 dir=$(mktemp -d diagnostics/check.XXXXXXXX)
 echo "$dir"
 python scripts/reference_check.py >"$dir/reference.json"
-python scripts/isolation.py "$dir/run" config/production.json --checkpoint | tee "$dir/run.json"
+python scripts/isolation.py "$dir/run" config/sony-check.json --checkpoint | tee "$dir/run.json"
 for codec in zstd1 zstd3; do
   python benchmarks/recorded.py "$dir/run/raw" "$dir/$codec" "$codec" >"$dir/$codec.json"
 done
