@@ -9,10 +9,11 @@
 在已配置 SSH 别名 `kk-cf` 的工作站，先进入解包根目录。使用新的目录名。
 
 ```bash
-sha256sum -c SHA256SUMS
-git clone source-history.bundle m2-source
-cd m2-source
-git rev-parse HEAD
+LC_ALL=C shasum -a 256 -c SHA256SUMS
+work=$(mktemp -d)
+git clone source-history.bundle "$work/m2-source"
+test "$(git -C "$work/m2-source" rev-parse HEAD)" = "$(cat GIT_COMMIT.txt)" || exit 1
+cd "$work/m2-source"
 bash scripts/sony_readonly.sh
 ```
 
