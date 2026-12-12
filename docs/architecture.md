@@ -1,3 +1,5 @@
+> Historical baseline document for commit `0c913512`; current changes and superseding constraints are specified in [phase-next.md](phase-next.md).
+
 # Architecture and durability contract (prototype)
 
 ## Scope

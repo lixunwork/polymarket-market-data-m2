@@ -1,0 +1,129 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "anomaly_C",
+  "codec": "none",
+  "target_rate": 0,
+  "target_seconds": null,
+  "records_expected": 6194,
+  "records_admitted": 6194,
+  "records_read": 6194,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 4894791,
+  "payload_size": {
+    "min": 4,
+    "p50": 614,
+    "p95": 622,
+    "p99": 625,
+    "max": 1158192
+  },
+  "stored_bytes": 7797612,
+  "logical_bytes": 7797612,
+  "compression_ratio": 1.0,
+  "send_seconds": 0.13751358099989375,
+  "total_write_seconds": 0.1855395369998405,
+  "throughput_records_s": 33383.72025799183,
+  "logical_write_MiB_s": 40.079771750791664,
+  "producer_wait_seconds": 0.07969905700156232,
+  "cpu_process_seconds": 0.16092880099999984,
+  "one_core_percent": 86.73558401740443,
+  "maxrss_before_write_kib": 107540,
+  "maxrss_after_write_kib": 115348,
+  "maxrss_final_kib": 115348,
+  "sequential_read_seconds": 0.036406187000011414,
+  "sequential_read_cpu_seconds": 0.036403827,
+  "logical_read_MiB_s": 204.26149801677502,
+  "strict_replay_seconds": 0.15454444599981798,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false
+  },
+  "random_segment_read_samples": 7,
+  "random_verified_first_record_p50_ms": 7.543876999989152,
+  "random_verified_first_record_p95_ms": 9.594116999778635,
+  "fast_startup_seconds": 0.001781381999990117,
+  "full_scrub_startup_seconds": 0.03887975199995708,
+  "segments": 7,
+  "stats": {
+    "received": 6194,
+    "admitted": 6194,
+    "committed": 6194,
+    "queue_highwater_records": 2000,
+    "queue_highwater_bytes": 2386280,
+    "rejected": 0,
+    "commit_latency_max_ns": 78219728,
+    "failure": null,
+    "session_id": "8946dbe6387949bb9866f0506c4c40b9"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 7,
+      "denominator": 7,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 7,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 7,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000001-6c9db5996e40437ea0d7261c7a6651e0.seg",
+        "ok": true
+      },
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000002-7c8e04f1354e400db46a9e697321ba54.seg",
+        "ok": true
+      },
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000003-a996e8bfad5146aeb6b2d3bb4aced8ea.seg",
+        "ok": true
+      },
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000004-ccb79fedbee144ef82fcdbbda4067728.seg",
+        "ok": true
+      },
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000005-146fc111afaf446baa4f2693b3d67ae8.seg",
+        "ok": true
+      },
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000006-bfc1b9fa8942444a830b20ba6d1c2f7e.seg",
+        "ok": true
+      },
+      {
+        "filename": "8946dbe6387949bb9866f0506c4c40b9-000000007-440d5684e8fc4086a41692b173e1fa73.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "8946dbe6387949bb9866f0506c4c40b9",
+        "state": "CLOSED",
+        "recorded_receive_count": 6194,
+        "committed_records_claimed": 6194,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": null
+}

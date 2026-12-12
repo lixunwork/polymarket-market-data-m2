@@ -1,0 +1,1792 @@
+{
+  "scope": "sandbox only; ephemeral; not Sony. Representative complete stores in delivery. Others reproducible from verified sample.",
+  "file_count": 255,
+  "total_bytes": 68351008,
+  "entries": [
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/manifest.sqlite",
+      "relative_path": "anomaly_C-gzip3/manifest.sqlite",
+      "size": 40960,
+      "sha256": "dec68b0f956f917710a7f991c7decb1b00d6fee9b7841291a785dc4756baccb5"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000001-b346989c072444efb8e1be848e2ffc14.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000001-b346989c072444efb8e1be848e2ffc14.seg",
+      "size": 195721,
+      "sha256": "14ef5ce096d9bba0122e492fbe434d5dfd53b9658491298de58d8175ca41582e"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000002-790a264fbe674f92936d59fce3da0051.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000002-790a264fbe674f92936d59fce3da0051.seg",
+      "size": 208553,
+      "sha256": "6e276d98830f38201550eebb9b696cb900646d55c6661770e43b1e58a7f291bd"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000003-1cbc16ababbe4e32a5bfaab7e689f3aa.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000003-1cbc16ababbe4e32a5bfaab7e689f3aa.seg",
+      "size": 201677,
+      "sha256": "3aad1679bbc5d3bf9f276861b5f8a54cdd7d77f9d48bd126ec0b04ecf3e354d9"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000004-74b1c14e9f334a278a95fcd9a820fb28.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000004-74b1c14e9f334a278a95fcd9a820fb28.seg",
+      "size": 191667,
+      "sha256": "b7d0b6cd9ea78594cefe250317e51120c372a8381a5cf216dcd21f3c9d4f781d"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000005-c3d2dcb4493d4beb94991294844800e5.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000005-c3d2dcb4493d4beb94991294844800e5.seg",
+      "size": 451119,
+      "sha256": "253926ac3a54b598ed6e507ccfab1044e2dcdf6b741e9b6c891f1d196e24be52"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000006-fd8f232f81684b04a4fbc3b0aacc2d16.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000006-fd8f232f81684b04a4fbc3b0aacc2d16.seg",
+      "size": 202842,
+      "sha256": "cfa1205e602f63a5fc7c411603c2ff898a542c7c993ab0feac220ec07f8d02e6"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000007-ce57c283ce784732b1165b57b67bf34f.seg",
+      "relative_path": "anomaly_C-gzip3/segments/d86c680fd15c40fc809e8011bdb4a630-000000007-ce57c283ce784732b1165b57b67bf34f.seg",
+      "size": 20710,
+      "sha256": "51cfa34c624ddb1692c9b399de6e997d79dd4762b8a6b8689c36321340bb7502"
+    },
+    {
+      "run": "anomaly_C-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-gzip3/writer.lock",
+      "relative_path": "anomaly_C-gzip3/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/manifest.sqlite",
+      "relative_path": "anomaly_C-none/manifest.sqlite",
+      "size": 40960,
+      "sha256": "014574cb4fc80ede63b601e4f331b9067d5357b4092dc330360afae5d009a4fb"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000001-6c9db5996e40437ea0d7261c7a6651e0.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000001-6c9db5996e40437ea0d7261c7a6651e0.seg",
+      "size": 1081251,
+      "sha256": "cb9b59e3152d1613a14f70f0b60321d04f2c3e169aaaeabecbd214328a177450"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000002-7c8e04f1354e400db46a9e697321ba54.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000002-7c8e04f1354e400db46a9e697321ba54.seg",
+      "size": 1083270,
+      "sha256": "54b65455079371d5bd48523da54026a075fcbb5025a4ebe549c6286e4f2cd113"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000003-a996e8bfad5146aeb6b2d3bb4aced8ea.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000003-a996e8bfad5146aeb6b2d3bb4aced8ea.seg",
+      "size": 1082805,
+      "sha256": "89c70780fce9c1bd3ee469801ce8d974429edb5fa26ba6bea1e56c93857f870d"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000004-ccb79fedbee144ef82fcdbbda4067728.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000004-ccb79fedbee144ef82fcdbbda4067728.seg",
+      "size": 1083115,
+      "sha256": "30be68b23e57f80c92b831cb4b9ab3ce234c292e9e11f1890d4488ff7d678d06"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000005-146fc111afaf446baa4f2693b3d67ae8.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000005-146fc111afaf446baa4f2693b3d67ae8.seg",
+      "size": 2240460,
+      "sha256": "cbf60a59b9505fe3e478dc9c75add98f33d68d57752a31d18fcb3de40e06ca30"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000006-bfc1b9fa8942444a830b20ba6d1c2f7e.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000006-bfc1b9fa8942444a830b20ba6d1c2f7e.seg",
+      "size": 1083834,
+      "sha256": "74572d40f5d01af846338286f7e8c53e71bf26cd6a68e0ff2fb3af4b1f314aa2"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000007-440d5684e8fc4086a41692b173e1fa73.seg",
+      "relative_path": "anomaly_C-none/segments/8946dbe6387949bb9866f0506c4c40b9-000000007-440d5684e8fc4086a41692b173e1fa73.seg",
+      "size": 142877,
+      "sha256": "682028a7587ce3d92bfbf691ce801e121a1881144218b70e4de74a77b9f56366"
+    },
+    {
+      "run": "anomaly_C-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-none/writer.lock",
+      "relative_path": "anomaly_C-none/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/manifest.sqlite",
+      "relative_path": "anomaly_C-zstd1/manifest.sqlite",
+      "size": 40960,
+      "sha256": "dee4050031ef9598d70a021de4a05dc2ddae53c53045ab7230f2e4365f458a69"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000001-15d4919f95a948ab8279ab41bfe4322a.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000001-15d4919f95a948ab8279ab41bfe4322a.seg",
+      "size": 132224,
+      "sha256": "8bfded0696712f16c6108287b0301d9ffb5d2d99afd022d9c59be72d0960a0fc"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000002-81988a128c5e40ca82c270e6d0dfc214.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000002-81988a128c5e40ca82c270e6d0dfc214.seg",
+      "size": 133901,
+      "sha256": "12a47aebbb249a78eea9e2a4ecc010016dd760a97e3e4570c475ea140f6aa801"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000003-186fd7270eb94b5ab3dd5731f6da153a.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000003-186fd7270eb94b5ab3dd5731f6da153a.seg",
+      "size": 131328,
+      "sha256": "0cab5632814f0869cf10e159c91aaa1550063bc626d1c1228e7c9b35af48ed23"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000004-4e81ee04e296446699029ca9bb8d8a7c.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000004-4e81ee04e296446699029ca9bb8d8a7c.seg",
+      "size": 127657,
+      "sha256": "ecec9da7ccc391f2a498503f8438dae1a82f30061e2727fd69dbe30b71b04b35"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000005-31baa2a137e14ef4af818dd57017cb5e.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000005-31baa2a137e14ef4af818dd57017cb5e.seg",
+      "size": 315343,
+      "sha256": "8f2c4a3c863a75e6a5aac3f1173c9d03f077a2c455d90cd4db9830ff530f0046"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000006-05b2b3c4e5ca4c49b2eea8d4918cfe5c.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000006-05b2b3c4e5ca4c49b2eea8d4918cfe5c.seg",
+      "size": 130696,
+      "sha256": "6edb108b7f6dbba6e0d2c174029e1d7fbb34931b7c11840830bede3ad947ff8a"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000007-0946d7571e874f3a829f72213e8851db.seg",
+      "relative_path": "anomaly_C-zstd1/segments/d333669510154cedb75390d8cdc90b31-000000007-0946d7571e874f3a829f72213e8851db.seg",
+      "size": 15127,
+      "sha256": "e0f7be15d1a79e61ee146547bc9dbf04d1112304a2d0c19e913d26bb79d4fea0"
+    },
+    {
+      "run": "anomaly_C-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd1/writer.lock",
+      "relative_path": "anomaly_C-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/manifest.sqlite",
+      "relative_path": "anomaly_C-zstd3/manifest.sqlite",
+      "size": 40960,
+      "sha256": "64f0615b3a6d21cc7cd4d718c5564d0d2b88fb2f2fd4fa772b1d3782b285538e"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000001-c990f874638540fc8db9077bb0cc8e0b.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000001-c990f874638540fc8db9077bb0cc8e0b.seg",
+      "size": 146567,
+      "sha256": "9fd3bb6822db117c9aa175de224d041eb7fa82d3a4f61243bef764e3da6b820f"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000002-d8ebcf0d77264ed09fc5964a823b4170.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000002-d8ebcf0d77264ed09fc5964a823b4170.seg",
+      "size": 147479,
+      "sha256": "fabbd7441405ddd9ced6d3635717ce6952c9ba13090cede8473f251f86496ac5"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000003-c7248758049d4cf88e3add89f2e90305.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000003-c7248758049d4cf88e3add89f2e90305.seg",
+      "size": 145212,
+      "sha256": "c0516ca5cb9ceadd6d443d32bcee1e9678da6a045623b9683fad64425dcf3223"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000004-6832a7bd19654e4392e07f298adf21a5.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000004-6832a7bd19654e4392e07f298adf21a5.seg",
+      "size": 142073,
+      "sha256": "608ed5483d03d6448fff1f205f8c4698928f2943c8c380f4e54b37347ffb90c1"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000005-66b96d1cb54047bf9fbf5ab9a63bed34.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000005-66b96d1cb54047bf9fbf5ab9a63bed34.seg",
+      "size": 317839,
+      "sha256": "e03ebb88b5e80bc872b77075afb50ec116c1bf45be2a1a01e1717e0a2d832fbf"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000006-f866fafdb32840d0987f2e698d6d6bd9.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000006-f866fafdb32840d0987f2e698d6d6bd9.seg",
+      "size": 144367,
+      "sha256": "d7e90e84e69acbe8d7510adf12bb1391ae82b255332720ddebe375eeeb278cf3"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000007-29db37a9ad5b444ca177d94bdda7bb33.seg",
+      "relative_path": "anomaly_C-zstd3/segments/c33ec3ee3b974d668952912c3bad7626-000000007-29db37a9ad5b444ca177d94bdda7bb33.seg",
+      "size": 17449,
+      "sha256": "9970a1c97fe8f4ca81c0fc4c75c0e6b80a90aeadf499023e33adb7ffacb20c4a"
+    },
+    {
+      "run": "anomaly_C-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd3/writer.lock",
+      "relative_path": "anomaly_C-zstd3/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/manifest.sqlite",
+      "relative_path": "anomaly_C-zstd5/manifest.sqlite",
+      "size": 40960,
+      "sha256": "f3419b1b8112e45c1845dcd040e0cf423feb9b12bea0078d0e183c638edef242"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000001-42b73429f92e45ecae5deecc6a86832d.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000001-42b73429f92e45ecae5deecc6a86832d.seg",
+      "size": 143426,
+      "sha256": "e06bc50d8ac2ba296362da5b37826383a398084470dfb810cb6e96dcb10a177d"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000002-e0c544809dda446583300e28a31eea27.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000002-e0c544809dda446583300e28a31eea27.seg",
+      "size": 144390,
+      "sha256": "02f162840256f5d1c3132343eb6917c54bf93c2dcc41674a0856e78837fc1f3d"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000003-e8823a5523784d01a20a58094535a7fd.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000003-e8823a5523784d01a20a58094535a7fd.seg",
+      "size": 141871,
+      "sha256": "3b0d57ed2aef6d12acc0e0d3e9b9080e2a15847dddcbdbaa71f9e1b26f69ffe1"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000004-cf4b39a0812e4d89a7da9ec377f6469f.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000004-cf4b39a0812e4d89a7da9ec377f6469f.seg",
+      "size": 139152,
+      "sha256": "f885d85f3e83bcc29b9b9dc79b67e94926304c9ca93b044d6865ece5ed161f49"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000005-33dc4499573a4f6ba133795e9a0d31be.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000005-33dc4499573a4f6ba133795e9a0d31be.seg",
+      "size": 312419,
+      "sha256": "5f47dbe573f0a4c5b3e1a569a311a6e7ca9ccb134f90ede96f598e4781bb6ee8"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000006-9208b86c45464d0ab2bf1bfcf7e0d814.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000006-9208b86c45464d0ab2bf1bfcf7e0d814.seg",
+      "size": 140795,
+      "sha256": "68c84c424af1a88754060eb6a00a17835ba9ea4717b88a50bb5ff4551f9acc1f"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000007-3a709635d341406ca41ae7f0232b384b.seg",
+      "relative_path": "anomaly_C-zstd5/segments/f2eb4c2481d440de908313e83d482a16-000000007-3a709635d341406ca41ae7f0232b384b.seg",
+      "size": 15741,
+      "sha256": "acd885db971b4bedb73ac70d7b7352cb4488b5c2415f55b06040567108aae568"
+    },
+    {
+      "run": "anomaly_C-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/anomaly_C-zstd5/writer.lock",
+      "relative_path": "anomaly_C-zstd5/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_A-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-gzip3/manifest.sqlite",
+      "relative_path": "normal_A-gzip3/manifest.sqlite",
+      "size": 40960,
+      "sha256": "2a0fd0c7aab32b537117b3ae78ca8a41d2679cfe60575ed9847030c354684c3b"
+    },
+    {
+      "run": "normal_A-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000001-23dfba9a7982449b9db1e1d3293138fb.seg",
+      "relative_path": "normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000001-23dfba9a7982449b9db1e1d3293138fb.seg",
+      "size": 209029,
+      "sha256": "5a39fb6c6aa715a006a9cc05eb0d7b63964a19499ca7703196f5e5e94d596092"
+    },
+    {
+      "run": "normal_A-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000002-93bc197323bc4fa59ae034b70dfd5ee0.seg",
+      "relative_path": "normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000002-93bc197323bc4fa59ae034b70dfd5ee0.seg",
+      "size": 205422,
+      "sha256": "9aa4908843924761d4ebfb8e9b2bede1fe8a2328eaa9f101db1e27d472f157de"
+    },
+    {
+      "run": "normal_A-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000003-583b4cf468f04f3dab0df2ef91429cd7.seg",
+      "relative_path": "normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000003-583b4cf468f04f3dab0df2ef91429cd7.seg",
+      "size": 206002,
+      "sha256": "0a1795f582d32333ae045edd5c858fec3c86eee29fd4dc462468a2005deef707"
+    },
+    {
+      "run": "normal_A-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000004-00ec4b1888c44cc282a346f7a3128791.seg",
+      "relative_path": "normal_A-gzip3/segments/b1fc07e65bc440e3a74be1f0b5ce6253-000000004-00ec4b1888c44cc282a346f7a3128791.seg",
+      "size": 187032,
+      "sha256": "92580d6f9f889d7beab10be8f536262714d5810cb62185f210f0fe6685a9771c"
+    },
+    {
+      "run": "normal_A-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-gzip3/writer.lock",
+      "relative_path": "normal_A-gzip3/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_A-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-none/manifest.sqlite",
+      "relative_path": "normal_A-none/manifest.sqlite",
+      "size": 40960,
+      "sha256": "aa625b5492a89b266b66ac5b4ca5304746cf6d57f3b1a0603dac975414dd6867"
+    },
+    {
+      "run": "normal_A-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000001-fe85020b2d624077a214af18dd2c10f2.seg",
+      "relative_path": "normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000001-fe85020b2d624077a214af18dd2c10f2.seg",
+      "size": 1087465,
+      "sha256": "69213eb714acfc1b0625569f7df0abeada5f150251200ac4905e3c2af58f3d7d"
+    },
+    {
+      "run": "normal_A-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000002-c03f082fcf564a94baaee2eba45bb9e4.seg",
+      "relative_path": "normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000002-c03f082fcf564a94baaee2eba45bb9e4.seg",
+      "size": 1082486,
+      "sha256": "1126c956fc76c1827f29ab0b5f4caf06a946e7ef449e7224cc446ede49950744"
+    },
+    {
+      "run": "normal_A-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000003-6ba04a72c5974202a81500c109b22c53.seg",
+      "relative_path": "normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000003-6ba04a72c5974202a81500c109b22c53.seg",
+      "size": 1085104,
+      "sha256": "d901dfc4a7e351d3a78e2492ca5fe0733c484c3418bf9282589585ffe9cec40a"
+    },
+    {
+      "run": "normal_A-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000004-a29db08c6bb14575977d8ad90c671bf5.seg",
+      "relative_path": "normal_A-none/segments/310a3272d1bf4ba1aed39c8a4b4841f5-000000004-a29db08c6bb14575977d8ad90c671bf5.seg",
+      "size": 1001372,
+      "sha256": "9da695a0ba2b1d3febef12b21d5c9adf221adddf788b6c4a630d565e8931b0ce"
+    },
+    {
+      "run": "normal_A-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-none/writer.lock",
+      "relative_path": "normal_A-none/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_A-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd1/manifest.sqlite",
+      "relative_path": "normal_A-zstd1/manifest.sqlite",
+      "size": 40960,
+      "sha256": "af274c7a8d4740ee1f7c8f6f607d5ff3cbdf7981f40b6b30d461d68c268029c6"
+    },
+    {
+      "run": "normal_A-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000001-00cc1af61eb7488cbd9d0e7d5b067bfd.seg",
+      "relative_path": "normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000001-00cc1af61eb7488cbd9d0e7d5b067bfd.seg",
+      "size": 137569,
+      "sha256": "e0df31d24ac8fdb34e82d0bf5e2678e5be49d924e15e7468f42e7766d2bf152d"
+    },
+    {
+      "run": "normal_A-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000002-89063fdca8d34fb0bd4f98addcdbbc52.seg",
+      "relative_path": "normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000002-89063fdca8d34fb0bd4f98addcdbbc52.seg",
+      "size": 132453,
+      "sha256": "9ea1cf1a5233d4f0a20a54b711d57244f5d3292d077618fede1135866d67b2d4"
+    },
+    {
+      "run": "normal_A-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000003-ae6d5ab0af1f474d807e415afaccb3ca.seg",
+      "relative_path": "normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000003-ae6d5ab0af1f474d807e415afaccb3ca.seg",
+      "size": 135819,
+      "sha256": "cd494544b842a36edc9122e2d488db37792709c9390c8e657a7d9225f3cf13c2"
+    },
+    {
+      "run": "normal_A-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000004-59c34876daa0407dab90e220d0eebe1b.seg",
+      "relative_path": "normal_A-zstd1/segments/220b936ab3e841089cd86360ada00781-000000004-59c34876daa0407dab90e220d0eebe1b.seg",
+      "size": 124572,
+      "sha256": "44b052f45659c87e0111328787e6b577a3685070e65e5b610d8b9e6c55b31ddb"
+    },
+    {
+      "run": "normal_A-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd1/writer.lock",
+      "relative_path": "normal_A-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_A-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd3/manifest.sqlite",
+      "relative_path": "normal_A-zstd3/manifest.sqlite",
+      "size": 40960,
+      "sha256": "0e7a35621a1d36ec77b5fbe3fd2569a8ee6c782831d4d56e88eec43d511aa89e"
+    },
+    {
+      "run": "normal_A-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000001-5f231f6dd7c04530b9dac1d77bb7c198.seg",
+      "relative_path": "normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000001-5f231f6dd7c04530b9dac1d77bb7c198.seg",
+      "size": 151839,
+      "sha256": "8125938bcffbdc3391f34f4690c9c2a8357c2b218746492682d8dccf81d20590"
+    },
+    {
+      "run": "normal_A-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000002-1dae1a812b05464f9e80fa2ee3e4a7b5.seg",
+      "relative_path": "normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000002-1dae1a812b05464f9e80fa2ee3e4a7b5.seg",
+      "size": 147493,
+      "sha256": "cb2b196fb83a37d069f77a6db77a59af312ccc4a16caf59a1961d38415e8c016"
+    },
+    {
+      "run": "normal_A-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000003-427a1ea34f3b4e3693055479c46cd70e.seg",
+      "relative_path": "normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000003-427a1ea34f3b4e3693055479c46cd70e.seg",
+      "size": 149607,
+      "sha256": "d460044343baf74784c7c573ab3bd205abc3871d92119ace7f3822686d585647"
+    },
+    {
+      "run": "normal_A-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000004-8636c1c8d76243779520b062057922bc.seg",
+      "relative_path": "normal_A-zstd3/segments/75c275b0d3e544b4910fa1e9ce2490ef-000000004-8636c1c8d76243779520b062057922bc.seg",
+      "size": 137733,
+      "sha256": "55dcc89b22e80a042cf2476083b6745edcf5845d01739569705e0262997f3827"
+    },
+    {
+      "run": "normal_A-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd3/writer.lock",
+      "relative_path": "normal_A-zstd3/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_A-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd5/manifest.sqlite",
+      "relative_path": "normal_A-zstd5/manifest.sqlite",
+      "size": 40960,
+      "sha256": "9e32d32b91612721b4c6e6bb4d090add3c5c0dfe449e04d89a26833bba2453e5"
+    },
+    {
+      "run": "normal_A-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000001-ce810c7fde4a4051821662be7879571b.seg",
+      "relative_path": "normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000001-ce810c7fde4a4051821662be7879571b.seg",
+      "size": 147963,
+      "sha256": "841e19e265e764c2cdaa7e2ce94192fb20bec61b70ed87dd94421bd7f0e22430"
+    },
+    {
+      "run": "normal_A-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000002-d0b6475d1bc041b69fa89ddc76a4ac8d.seg",
+      "relative_path": "normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000002-d0b6475d1bc041b69fa89ddc76a4ac8d.seg",
+      "size": 143831,
+      "sha256": "1f8123733e12fe3ad0e1bca4bfb4beb341da2d6e28cda37db1db215dfcbd4354"
+    },
+    {
+      "run": "normal_A-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000003-12e2eced4e3c4540b71c5b80b747b2fa.seg",
+      "relative_path": "normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000003-12e2eced4e3c4540b71c5b80b747b2fa.seg",
+      "size": 146425,
+      "sha256": "642940ffff99257410f937522ebb4d680a68f51240628b42e17d2d0d65601c1a"
+    },
+    {
+      "run": "normal_A-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000004-a7ee199d1e6e41e1a339562b5cb447cf.seg",
+      "relative_path": "normal_A-zstd5/segments/9e53973328684297a26786999ef86843-000000004-a7ee199d1e6e41e1a339562b5cb447cf.seg",
+      "size": 134357,
+      "sha256": "dbb0b0b1cfc0d22d6aaf4e98ea47716bde5eb13d4922ee820cfaf414a02cd9da"
+    },
+    {
+      "run": "normal_A-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_A-zstd5/writer.lock",
+      "relative_path": "normal_A-zstd5/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/manifest.sqlite",
+      "relative_path": "normal_B-gzip3/manifest.sqlite",
+      "size": 53248,
+      "sha256": "25d03d27601867a34590ae7024ca97b49c80cffe5887fc60c3fe760e1569c5b3"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000001-632cb747e3b5484382bc53467921a3c5.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000001-632cb747e3b5484382bc53467921a3c5.seg",
+      "size": 228678,
+      "sha256": "bcc05c6d3ed51c1c0bea472f855de990f4a89bf9df22aeb9ebac1d19d9ca8af0"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000002-dac03b275a3440d983c685e449085edd.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000002-dac03b275a3440d983c685e449085edd.seg",
+      "size": 230144,
+      "sha256": "8747e2e5df0448b8538d14966b65627249b10f3bd4410ba05da3ea6574fb7019"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000003-efc540c3d1f64fde9a6870f3dbdc686f.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000003-efc540c3d1f64fde9a6870f3dbdc686f.seg",
+      "size": 225060,
+      "sha256": "51b94a53d015faad030190d282d47bb80c025d6981462afcceb3fdc529468754"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000004-6e6f8133962b4cc995a486a997e338c2.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000004-6e6f8133962b4cc995a486a997e338c2.seg",
+      "size": 225690,
+      "sha256": "46df77f46c51143aa4565b923fb4733b0a94b9267a3cba3d6f740134bc5c868f"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000005-10f01b9219e141c682d91e40d168e10c.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000005-10f01b9219e141c682d91e40d168e10c.seg",
+      "size": 230234,
+      "sha256": "20705fe9507b233f93722259875a2b95079d15ccf537ca8b9c52df27efba0838"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000006-b4df95d6f3d244a2baa6325c1d1f4045.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000006-b4df95d6f3d244a2baa6325c1d1f4045.seg",
+      "size": 235501,
+      "sha256": "9fa99cffeb43542e9393a1c645d9383b70d291fc7acc6b8be8ac6642a1c5356e"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000007-695a6f83dc9a4df98639aec60f87f987.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000007-695a6f83dc9a4df98639aec60f87f987.seg",
+      "size": 219622,
+      "sha256": "6d7434b59daef6fbba51dce407a71db4ccdbac8192f4b945054c2f25fb0f2795"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000008-5245ada35c9e43539e8f10c897fa7ec4.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000008-5245ada35c9e43539e8f10c897fa7ec4.seg",
+      "size": 218638,
+      "sha256": "b15d01a818c986bb71f8bed45364649dc73e74b777e229a2e04b657df8e44122"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000009-e3f2c255fa6d4455b394803d3c3d864f.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000009-e3f2c255fa6d4455b394803d3c3d864f.seg",
+      "size": 232660,
+      "sha256": "e2090efcf53d27fb838c74f194754b6f39b9bfdce7b19f677edb3cb713132b39"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000010-163503228e014baf8bab6106f7cbc4ea.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000010-163503228e014baf8bab6106f7cbc4ea.seg",
+      "size": 231776,
+      "sha256": "607b57993e345c805ca1cf1cdec02a0f6b8c6c76c774fc6705bc645f7ca1ef11"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000011-16aa0ff00b494bb7bc035e46b7038044.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000011-16aa0ff00b494bb7bc035e46b7038044.seg",
+      "size": 232410,
+      "sha256": "a2460b9a81001b10c658912629fb71df2cd3cbcb39d56fb48c95a4a281ac33e0"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000012-114470ca86a944c6817db527c9be8809.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000012-114470ca86a944c6817db527c9be8809.seg",
+      "size": 230941,
+      "sha256": "9e6bebedb6c12768a509453ed43e7773496e2ad13d4c062208aff398e8ca2ce1"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000013-29ac82ddeda4407c98517f71bb08d1ef.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000013-29ac82ddeda4407c98517f71bb08d1ef.seg",
+      "size": 232903,
+      "sha256": "bcc10c8fbebdad8f5864640a4e1019c9de80e5a4c6d855e55b9b1c7b462d3118"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000014-7a9b3c28ab8a4243973cc9b895a6aba1.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000014-7a9b3c28ab8a4243973cc9b895a6aba1.seg",
+      "size": 238827,
+      "sha256": "146aeb013ebe04b1c594c37208eb54757de474a79bb5f1b7a6ed422abf59ace4"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000015-74c8e81a5d8b4262bfd14d745f5dd96f.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000015-74c8e81a5d8b4262bfd14d745f5dd96f.seg",
+      "size": 219826,
+      "sha256": "5262f3c243b40a232d3bb55063d1b2a420940bc6efa5cf2d07e337c2eb01610a"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000016-019ed7d01d0d4b8bbd82c917601d05a0.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000016-019ed7d01d0d4b8bbd82c917601d05a0.seg",
+      "size": 220145,
+      "sha256": "1eb4e7ea3f3e04f433fc70d1970787d80079ca2ce684206c8b0274b824e0f4b5"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000017-921545112ff3486c964cdc8a9760f4ca.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000017-921545112ff3486c964cdc8a9760f4ca.seg",
+      "size": 213805,
+      "sha256": "e86a7d834bef4ab71fe4f105fe81802ca738f3890747799257a198ca2e357700"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000018-1d8c1a55af974cc397b8216127729aac.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000018-1d8c1a55af974cc397b8216127729aac.seg",
+      "size": 216561,
+      "sha256": "a72cc4b4db1d60cb2c472739429160b8d913fe306b2c4cd1ff910673ba245f2a"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000019-089f301a67f54068b7145b6e56c533e5.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000019-089f301a67f54068b7145b6e56c533e5.seg",
+      "size": 221368,
+      "sha256": "7b4a3029c666700a0abd62ce56176da141254bc00151f448effc373f3575cac7"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000020-d225731453b8405485d0260e0484ddcf.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000020-d225731453b8405485d0260e0484ddcf.seg",
+      "size": 217991,
+      "sha256": "f87f904c21ac912eb8272d792b4886961b81380dce23b46ba34610a830e1d1f7"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000021-1fcc258072324c3082bec917a2e148cf.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000021-1fcc258072324c3082bec917a2e148cf.seg",
+      "size": 211559,
+      "sha256": "e470b8066a0960d8f1967b034e284176ed2f214d9abf328d9d8a78c7dc6c8127"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000022-3e8faf94566d451995959dcec0f2986c.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000022-3e8faf94566d451995959dcec0f2986c.seg",
+      "size": 208991,
+      "sha256": "f953b6346935c5c432d760fdab6452a666bbf92da1d1b3e91e697c27fa18609b"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000023-c75ed2141c5748cb979fad14ac044260.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000023-c75ed2141c5748cb979fad14ac044260.seg",
+      "size": 201005,
+      "sha256": "41a3a435c40edc71c2d261d22ea4af4335b949f7e6c54c8ffae2a35d0aa2951a"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000024-564a6cb48bb14561b786817fbdfc5b35.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000024-564a6cb48bb14561b786817fbdfc5b35.seg",
+      "size": 213791,
+      "sha256": "2534f0d5d9ce1ff1b4617705dd5aefab110452b71965de214f1da47c4d6b359d"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000025-b7b011f28c6941a6b7329d2313404b04.seg",
+      "relative_path": "normal_B-gzip3/segments/5a3ac51c77a2420ea130e025cefccf53-000000025-b7b011f28c6941a6b7329d2313404b04.seg",
+      "size": 133831,
+      "sha256": "f7653cada76513af4b0c05ed1949091114f5b25df903de5bfbec5958b1eccce6"
+    },
+    {
+      "run": "normal_B-gzip3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-gzip3/writer.lock",
+      "relative_path": "normal_B-gzip3/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/manifest.sqlite",
+      "relative_path": "normal_B-none/manifest.sqlite",
+      "size": 53248,
+      "sha256": "54c6d1ebbf7252df11609ae849525734161449d56e22527b925c4ad90054d145"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000001-948b8b0b56aa45a7a79b54df0e3732c1.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000001-948b8b0b56aa45a7a79b54df0e3732c1.seg",
+      "size": 1122524,
+      "sha256": "74e7bab5a139a9e7797bb224c9e28303579ff0e0c014bd9b90833b03abb89659"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000002-d416dd2274fb404db69861532b9dc1c3.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000002-d416dd2274fb404db69861532b9dc1c3.seg",
+      "size": 1121974,
+      "sha256": "f539cda46331593f3ca1fc8635a61ce0c542c7e1f0e835f7b7804de90a9868a1"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000003-1e2964fa527c4ab2bfa1fb7cabc38e27.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000003-1e2964fa527c4ab2bfa1fb7cabc38e27.seg",
+      "size": 1117037,
+      "sha256": "5022f205d95b20e97cdc69b8f68efa3049040ba22e6d318ceac56c74a31dd926"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000004-c2e590bfb58e43ecb005d6c3e4c80d5b.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000004-c2e590bfb58e43ecb005d6c3e4c80d5b.seg",
+      "size": 1122217,
+      "sha256": "01dfb578a5366edc64ea3bd8040b9755d641d072dc5bd10d3bab7b377a004d57"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000005-55a01bd00ed8463ba5c780db424dca29.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000005-55a01bd00ed8463ba5c780db424dca29.seg",
+      "size": 1110982,
+      "sha256": "d972bcefb12f6017f9185106b3a4b99dee6551cc8e9585862d339b38ac48db21"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000006-16e32349ee32446080242b3f6ff3a4de.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000006-16e32349ee32446080242b3f6ff3a4de.seg",
+      "size": 1144573,
+      "sha256": "f49e978224d7cebf41a510666b2a693cb6146a7ffafc8d42c27527bb5645c294"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000007-8fe51a13ed0b4232b5e9a6b8a22c3a68.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000007-8fe51a13ed0b4232b5e9a6b8a22c3a68.seg",
+      "size": 1100433,
+      "sha256": "23fa3a9a336bd3da921b339f0dbf45ebdcdf54cee4fa04563832d046cf47e907"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000008-b0cfbbe505f5440183d640d1ee029840.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000008-b0cfbbe505f5440183d640d1ee029840.seg",
+      "size": 1112020,
+      "sha256": "680034df5c5c93ac29edadf478c7a95757ebd4cb7f02319b60322b0a44cf9296"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000009-9fcccddb65394d238b9945652951d801.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000009-9fcccddb65394d238b9945652951d801.seg",
+      "size": 1122503,
+      "sha256": "4d6ed21b23fffe0c0bf03f51bbd9dc468e27cf7964f2be4c86415543279468cc"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000010-ff550d8477434636ac02d3b6023889ef.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000010-ff550d8477434636ac02d3b6023889ef.seg",
+      "size": 1111355,
+      "sha256": "f778c788117ed34850a994a8db0d1efac57917bfbaf3e9dafcae709dc24c0d0c"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000011-7699577701b441eeb32842d9a1411b43.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000011-7699577701b441eeb32842d9a1411b43.seg",
+      "size": 1113334,
+      "sha256": "7574c1f38953d74cc6194ac53b49f6e0f36c760f7e4403bd7be81cf78d1bda8e"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000012-b9acb0b2811c4b06bc8a9174d51d2c23.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000012-b9acb0b2811c4b06bc8a9174d51d2c23.seg",
+      "size": 1113396,
+      "sha256": "75408ba3fa59296ae9285b93774bc73ceb166f76699c98cd24bebebd20b052c8"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000013-0cb43b381e404c469c489b573e7fd9ea.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000013-0cb43b381e404c469c489b573e7fd9ea.seg",
+      "size": 1124921,
+      "sha256": "2930434798eae05a8ff928c30cd5b01108c058ab649103421bec8d643a5a1288"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000014-f0a3b9043de14ee7bdf532d287731763.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000014-f0a3b9043de14ee7bdf532d287731763.seg",
+      "size": 1146330,
+      "sha256": "734a966148d6d7aca0f58be02a37789cd9133115a4b5661b1fd0f40d0b962ae1"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000015-c9324e1400d843848a2d35bf52fb5be1.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000015-c9324e1400d843848a2d35bf52fb5be1.seg",
+      "size": 1097626,
+      "sha256": "f0656a1d78b108fb31c6125bc37f672bd11ae7dfcfcf7bd2b3390deb724c0a12"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000016-61fcd4ddc0f2461f82d8eb2790818294.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000016-61fcd4ddc0f2461f82d8eb2790818294.seg",
+      "size": 1068928,
+      "sha256": "6aca0ea3f7a749130f55718753021a5dee28ba653b5223c990cc06f40071db13"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000017-6134f9b2379148a99a53e7e455dd3dd6.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000017-6134f9b2379148a99a53e7e455dd3dd6.seg",
+      "size": 1070217,
+      "sha256": "1a3163562af78684283faca25367dbe2f9fa9f228e034609911d7d2a8329d5df"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000018-11b666d98df6462c99922b17ff15316e.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000018-11b666d98df6462c99922b17ff15316e.seg",
+      "size": 1090172,
+      "sha256": "affbec3d014c6e95719d8f80ac813f20264a467dec963ffab742851ddb4b7c51"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000019-f5ff27957d884fc8a5e43c383e9c3d3f.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000019-f5ff27957d884fc8a5e43c383e9c3d3f.seg",
+      "size": 1074974,
+      "sha256": "063a23a9ccfd26de22531fc2dc0a78c4ee86e9d2d8ce64bfe7577560865493fb"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000020-36bf9d0a59034b0fad8ad27fa1130179.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000020-36bf9d0a59034b0fad8ad27fa1130179.seg",
+      "size": 1085496,
+      "sha256": "7383690f40566881e9143a42328f045ea00c76e7d647dcc7f493cfa238af9fe7"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000021-b1b607fa2b5b42b9a4a35d3aab038a3b.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000021-b1b607fa2b5b42b9a4a35d3aab038a3b.seg",
+      "size": 1069138,
+      "sha256": "5c781bd5a83370e4c99d5840f6c001a6d8d4f3205054bd13541616fb774a3cb9"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000022-b6d48ba5895c42b785593803b495a364.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000022-b6d48ba5895c42b785593803b495a364.seg",
+      "size": 1068065,
+      "sha256": "5a1cc2b2efe35d31d0b91f90431cceb544963168cd83d52d5d1be9d3ce93d299"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000023-95fa5bd764c24eb5ac046aa88a5dc878.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000023-95fa5bd764c24eb5ac046aa88a5dc878.seg",
+      "size": 1077931,
+      "sha256": "d3712cbc364a4902aaf1a6b900a9a536b3d80fb4b072186e077fc2aa77272b4d"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000024-9bd4e5c3a289444f95b66df7bf6ed672.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000024-9bd4e5c3a289444f95b66df7bf6ed672.seg",
+      "size": 1082741,
+      "sha256": "c2e57751660144c4ec61a01b893d7f109f305eabfa466cc22cac75c71fb7557d"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000025-6bd863b281444cd5a098d081bf164d0b.seg",
+      "relative_path": "normal_B-none/segments/f0c42849bcc24a28b049962e94bf95c3-000000025-6bd863b281444cd5a098d081bf164d0b.seg",
+      "size": 655854,
+      "sha256": "8d5ef99c58fc80a40eedf098c2041083af5218eb6b83092cd1443e54d71ec48e"
+    },
+    {
+      "run": "normal_B-none",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-none/writer.lock",
+      "relative_path": "normal_B-none/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/manifest.sqlite",
+      "relative_path": "normal_B-zstd1/manifest.sqlite",
+      "size": 53248,
+      "sha256": "59c38a01387acdf62214c79fef05660fb6471e0f891190b25d294c53cc765857"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000001-0a1ea1a75e4a4c4a8d27416901df9dae.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000001-0a1ea1a75e4a4c4a8d27416901df9dae.seg",
+      "size": 139415,
+      "sha256": "8024b749e17b220669aae65412c2af5803c807d5e8921197a469477f74f3e1e5"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000002-c77f4b21ad534ecb89fb04ae325cf599.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000002-c77f4b21ad534ecb89fb04ae325cf599.seg",
+      "size": 141293,
+      "sha256": "7f27870c889e1f9fc8bdc6157f2bbb021596d9b81d67d189a7c3ba97d4427373"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000003-9ed3ee87cbd34100ac826ffd205e0dbd.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000003-9ed3ee87cbd34100ac826ffd205e0dbd.seg",
+      "size": 142830,
+      "sha256": "4474ea8b3fba426880c6faafcb2b7be0ec2628ca0c04ad707fbe013a2a6f90c7"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000004-58e53eb8c93e4bae8e8df533e11587e3.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000004-58e53eb8c93e4bae8e8df533e11587e3.seg",
+      "size": 141680,
+      "sha256": "77b80ccc240bd58c68373ea3d4ede52fde2cec54829c03dfd5225df9ea971728"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000005-1ba0ad9a7dd442b5b3921a63cb0fe87b.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000005-1ba0ad9a7dd442b5b3921a63cb0fe87b.seg",
+      "size": 143009,
+      "sha256": "7b81e5d89e3a677ae89c03f975faedd09340dcfed6c39bffeb28f275ebaf1cc2"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000006-aac1a4dedec64e109012f3d39636e661.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000006-aac1a4dedec64e109012f3d39636e661.seg",
+      "size": 143094,
+      "sha256": "4241308630b57a0264d7c323c56cc16dbb583b7cfab484699eabc39aa4e2795e"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000007-64310022d87c4248adbd619400317b4a.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000007-64310022d87c4248adbd619400317b4a.seg",
+      "size": 135578,
+      "sha256": "f2684e7d18068cc667e59db608ad672b4644e30c9e0baf252dbec17cec563775"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000008-aea84bbb6276408daf9b042b7adce868.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000008-aea84bbb6276408daf9b042b7adce868.seg",
+      "size": 137210,
+      "sha256": "791cd159964122ee2720258e2a6e569a1918090af2b44cd9baac5e9e56ea111e"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000009-5a6c3565634347a59b46228f89d33910.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000009-5a6c3565634347a59b46228f89d33910.seg",
+      "size": 141595,
+      "sha256": "4630bad671cc9eadeac67b6b35d885ad4303a4fc4b4666bfdbdd78f5afcad90c"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000010-6e7bd000a6a444728a290defba6da6b7.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000010-6e7bd000a6a444728a290defba6da6b7.seg",
+      "size": 141395,
+      "sha256": "af1a37741c2e15283d629d0fce62dda7f0ff3d0b4305ec9302c085941a5a01a6"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000011-e1057e6d717e4237beb1ad424091b961.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000011-e1057e6d717e4237beb1ad424091b961.seg",
+      "size": 140611,
+      "sha256": "2dcd736510a5e108dbe87ba1b56482f14d81ecab3ac29e75123ad72148e54528"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000012-2fcdd56caba342ceb691cebddab81bf1.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000012-2fcdd56caba342ceb691cebddab81bf1.seg",
+      "size": 142638,
+      "sha256": "219463e103410cd0552548342cccb4ecd404642c678537bf4875d65c260ebe49"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000013-c293abd927ff448e88a87a94a26a7cf0.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000013-c293abd927ff448e88a87a94a26a7cf0.seg",
+      "size": 143720,
+      "sha256": "1b787d8479fcd41305750aa2f1cd6906cad0dd81ec27e0bea68e0759f940bc04"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000014-ad008ad7cdf4422f8190bf91cd25ca3c.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000014-ad008ad7cdf4422f8190bf91cd25ca3c.seg",
+      "size": 142979,
+      "sha256": "c6268b9c3ea3d5a1b1e14292c53bbf6fb79fd5ba36a4d743ac17a6486173e25e"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000015-90ecf621a17b4fc8aa52119efb43e983.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000015-90ecf621a17b4fc8aa52119efb43e983.seg",
+      "size": 142237,
+      "sha256": "3430faff6578c3bf00d4b14c4a4da6ca02a7b1999e80ab8af2200adeac135c3e"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000016-f755b5c7b18746278af2fcf851252838.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000016-f755b5c7b18746278af2fcf851252838.seg",
+      "size": 142973,
+      "sha256": "ea063f74ccd5c5def9ae8d1d1ad2725156fbfa86691e4dfe02716db57b4fff8c"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000017-175e91aeff094a16bb48a197608bcc70.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000017-175e91aeff094a16bb48a197608bcc70.seg",
+      "size": 138673,
+      "sha256": "5e8b30a6d2aef85d64de0a47c8e3dc15b1d7476f64103fd78abb9d0e85beea78"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000018-c0d0686f55404bf0a5a1a5e811a95346.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000018-c0d0686f55404bf0a5a1a5e811a95346.seg",
+      "size": 140210,
+      "sha256": "62f0f35bbc4f86685d3afa757d58ecdc3cc4fdb2b00a46ae06486523e1a31ad0"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000019-4494510c50b34860913ed99d7850da94.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000019-4494510c50b34860913ed99d7850da94.seg",
+      "size": 141834,
+      "sha256": "dcfc28c2ba2725212b721901634cfa000d249fb0fd3975c24a4bba90957543c2"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000020-7c9bf76ecde6413c9a3c950cb69c1010.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000020-7c9bf76ecde6413c9a3c950cb69c1010.seg",
+      "size": 140850,
+      "sha256": "98785b9fe036fdc6ff830e1cb1482a1f7689d02b91af49272a3b5560f8d608bc"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000021-1e28ca41854a4f2ebf36d9ee5ed47568.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000021-1e28ca41854a4f2ebf36d9ee5ed47568.seg",
+      "size": 136733,
+      "sha256": "f9d5facebbe5fea705104dfda493412577b19ca1531af16eca44c6fe37cc185f"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000022-7ecc4d67f0dc4113bd30b1b09fe59487.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000022-7ecc4d67f0dc4113bd30b1b09fe59487.seg",
+      "size": 126337,
+      "sha256": "8705e7b3f234ebd48eaa5b6e4f7cba9feef9be3295cbec3f9122bd1a8e99dc53"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000023-e1e72a7846ed4d5f996e73bd1879da22.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000023-e1e72a7846ed4d5f996e73bd1879da22.seg",
+      "size": 133168,
+      "sha256": "34047448b2702cae4abcf16cf68f3920f776dda038378e403ef4f9edb77b9ae7"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000024-011b34996a7a4d3d8e59b986315cfd06.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000024-011b34996a7a4d3d8e59b986315cfd06.seg",
+      "size": 138227,
+      "sha256": "78a4bb80a7487f671485ef88a8b439cd8535be59a042c974c904a18fb2d703bb"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000025-20b827a8bfdb4152997179bef5c4c2b8.seg",
+      "relative_path": "normal_B-zstd1/segments/3531c03aae97406baaa5073f04d00c93-000000025-20b827a8bfdb4152997179bef5c4c2b8.seg",
+      "size": 85705,
+      "sha256": "be508380f3bd8d489dbb21108b25ed047c7ebf3cc2d3def405072036b9cebda3"
+    },
+    {
+      "run": "normal_B-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd1/writer.lock",
+      "relative_path": "normal_B-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/manifest.sqlite",
+      "relative_path": "normal_B-zstd3/manifest.sqlite",
+      "size": 53248,
+      "sha256": "8d5fdf3abbd14d6ba73fd632ed0415e821fdede160553001effa0dbf47b206d4"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000001-7151f534527d46dfbf1febe7f2ca76e0.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000001-7151f534527d46dfbf1febe7f2ca76e0.seg",
+      "size": 154468,
+      "sha256": "5f0aa330aae7b322214f893246d690423b1e729be416ac8656b38b16495b632e"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000002-5a1558334789435295465a28e434300f.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000002-5a1558334789435295465a28e434300f.seg",
+      "size": 154133,
+      "sha256": "c0da6570dbffb60a32eaebde3861efaf43753619c04f00a6cf5b7aa3b5122192"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000003-e445a4dcb81441f39dfcfff8c14f757c.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000003-e445a4dcb81441f39dfcfff8c14f757c.seg",
+      "size": 153986,
+      "sha256": "1c4178a2e8ea470bf0e299a0d1ee4ea177bd778d00c54a304b0b02b9d98bc4f2"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000004-cca931305fd64a43b75980d0731997e9.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000004-cca931305fd64a43b75980d0731997e9.seg",
+      "size": 153581,
+      "sha256": "bcef631b34e958ac282e64e3ebc233aae78f9195333f844c21c264fc2e5b983b"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000005-8150ebe97331415d95484fa436908f3e.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000005-8150ebe97331415d95484fa436908f3e.seg",
+      "size": 154999,
+      "sha256": "e6af5e2e8d6df7b73471867f1682b2ab7f343bb826c42146ba2d62d97a1f6beb"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000006-3c3d8c10e0a442a9b0bff9aa206bda60.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000006-3c3d8c10e0a442a9b0bff9aa206bda60.seg",
+      "size": 154177,
+      "sha256": "cee10c044415fa8cda427ee6681933f5f57c3dbd28da9b6564d39938ca0c9d3d"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000007-51f93859562f4cfb8afbba17ede0aa8a.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000007-51f93859562f4cfb8afbba17ede0aa8a.seg",
+      "size": 149896,
+      "sha256": "ced54078982e4699424244ef75a62fe18ae329316e8a1aaef93f4619905795aa"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000008-3ff2f8ba9dd041d697e6de46441236a1.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000008-3ff2f8ba9dd041d697e6de46441236a1.seg",
+      "size": 149220,
+      "sha256": "f4e80317e98a3931f3b723b59d3d198e4541761c46766c5c60c316b90d3b48b5"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000009-df43a1715bfd40b1a74287adc21572b6.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000009-df43a1715bfd40b1a74287adc21572b6.seg",
+      "size": 152533,
+      "sha256": "1fd5366614e7bca36e021af305f2251bcac9af5312f721bcdc4252840945f1ef"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000010-118b4b7aa6a34900b59dd0e7a80d3cde.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000010-118b4b7aa6a34900b59dd0e7a80d3cde.seg",
+      "size": 154334,
+      "sha256": "da8c624814d87a656839e623ac2cf0ac3dfd305d9c0b2425bd8e4a9194c8f627"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000011-e2a87f1b81f348ba9723145d8b3afeb3.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000011-e2a87f1b81f348ba9723145d8b3afeb3.seg",
+      "size": 153339,
+      "sha256": "e837ba31eada9c956254dbe32405568aaffe4b01594aee78477d7d1032101954"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000012-b09f28a476064f319d1f292c538821fa.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000012-b09f28a476064f319d1f292c538821fa.seg",
+      "size": 155126,
+      "sha256": "6ffce10060b420a34913ca20b325b708d9da934aef78f2432d9d8be3db8a0fad"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000013-ac7a7a6f2a9b4fe6a95986352e190964.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000013-ac7a7a6f2a9b4fe6a95986352e190964.seg",
+      "size": 155853,
+      "sha256": "4b3b9e49dca5d7ffe47e644ee8d2c22df5b0551de14c3281fbe52a8d79c327db"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000014-6e3a0f3809744f0a947972eae412a5b5.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000014-6e3a0f3809744f0a947972eae412a5b5.seg",
+      "size": 154294,
+      "sha256": "706c009f7f6adf823e3aba43f5eb169f54c1f160ea46774c575c54d3f97907df"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000015-68c3b3c9123d4afb9beb14be29ac1fba.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000015-68c3b3c9123d4afb9beb14be29ac1fba.seg",
+      "size": 155354,
+      "sha256": "e2a76d289b00f69a50bc4b84813b506f8c380a574b6bb521e765b0022b646df8"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000016-87c94afc13a844d788b38d143caf8d4b.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000016-87c94afc13a844d788b38d143caf8d4b.seg",
+      "size": 155195,
+      "sha256": "523f2a3a26d6ea72d9b4bb9b4a6a3c563b42dece00c55b6b642d67b3afc8b6c9"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000017-837acc2735db4097aa4669b1117ad51a.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000017-837acc2735db4097aa4669b1117ad51a.seg",
+      "size": 152595,
+      "sha256": "3ef72063f275a8b6201ee4c410d7c401df720b4ab8e9a08be80faf1dcbcf78c3"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000018-c42355fa93a047038f6ea5adda3b9c52.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000018-c42355fa93a047038f6ea5adda3b9c52.seg",
+      "size": 153712,
+      "sha256": "1a186e67d5ec20721252703242cc66b40c7643c5305263c39b35cd7e4ffc071e"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000019-14000d6c06954351aaa36a97f9228f20.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000019-14000d6c06954351aaa36a97f9228f20.seg",
+      "size": 155604,
+      "sha256": "80e03c799f643448f0b00815ac9ea5df839f72d544fab357c5c19e24f25d1a6f"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000020-5e166f075975471f917d093174d19cfe.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000020-5e166f075975471f917d093174d19cfe.seg",
+      "size": 154794,
+      "sha256": "490673b804dc29f3492d6c52f794898b9826e055f5b3ac26c189ef211e909ab7"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000021-561b605baeb64b9e8b23e623e6618639.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000021-561b605baeb64b9e8b23e623e6618639.seg",
+      "size": 150219,
+      "sha256": "e429eb5b76731f8c16cd41c39151f6216a5ac29bad1ed48dc1d9dc75450ebef1"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000022-3391632d35284ec4bc4a8088cc948c4f.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000022-3391632d35284ec4bc4a8088cc948c4f.seg",
+      "size": 143522,
+      "sha256": "10faf1fa5de483e22da13f02559bd286d08dfa84bd2ed07571aad7ff790b2c68"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000023-45aade3564cd4eb0a612dbf30ccd1b53.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000023-45aade3564cd4eb0a612dbf30ccd1b53.seg",
+      "size": 148885,
+      "sha256": "75dcfd37a4dd09d68695959c6b4c87deb75573c1116b96f189ae1f71e4b8ae9c"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000024-c5056f3621d34c36bb86255b4d50a5e4.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000024-c5056f3621d34c36bb86255b4d50a5e4.seg",
+      "size": 151740,
+      "sha256": "7cf21cbe0ded3aee7f8d5e31580fd034e920f761a6f59f0aa6100a9dbeb1e588"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000025-8ccfc58d90d440469b212f9f375e3c21.seg",
+      "relative_path": "normal_B-zstd3/segments/6cc8a273a7cf4a089bdf896d8b1922c7-000000025-8ccfc58d90d440469b212f9f375e3c21.seg",
+      "size": 95029,
+      "sha256": "46b39e4bc951febd56ab869093eb8dbbea6e8d8d5bfcb9d5898b3a6f3148c693"
+    },
+    {
+      "run": "normal_B-zstd3",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd3/writer.lock",
+      "relative_path": "normal_B-zstd3/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/manifest.sqlite",
+      "relative_path": "normal_B-zstd5/manifest.sqlite",
+      "size": 53248,
+      "sha256": "f8225fd7639c8c0cb86bc0a34360fb9b50c784a33c158803c13c9ce00c59ffbb"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000001-1bb04f83158c4f52b9443df5aaecaa5a.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000001-1bb04f83158c4f52b9443df5aaecaa5a.seg",
+      "size": 150372,
+      "sha256": "7c47e3bf5c4b2000a87a6546625d2b31286ffe48e62e6a3337c42955fca09f04"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000002-24cfa154c89f4d66a7c12298dc2147c3.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000002-24cfa154c89f4d66a7c12298dc2147c3.seg",
+      "size": 150373,
+      "sha256": "05e3a6afdfda14c087ea07597de00d1312ae32af4b5ab78625187ce90a5b4235"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000003-cccfd08a0d4148eeb07d78225bdf0805.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000003-cccfd08a0d4148eeb07d78225bdf0805.seg",
+      "size": 151009,
+      "sha256": "277a89584f14c6a7454202246779cf1f8c6986c0f992e45ae229a2afb7c20a78"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000004-16b79ed2b5b9454cb0e482b8fb0d762e.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000004-16b79ed2b5b9454cb0e482b8fb0d762e.seg",
+      "size": 150279,
+      "sha256": "289cadc32aa6103150e6e11f18a98c48e132bc44341faa7df2098e24dd4cef1f"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000005-6f0c3a591a5a4f0b8cbd54286396ee81.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000005-6f0c3a591a5a4f0b8cbd54286396ee81.seg",
+      "size": 151748,
+      "sha256": "867090a107d0e365189fce576ded50d356e9babb479c8521221efa927b50ca75"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000006-7275a0c781ef4715bda872847c010b66.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000006-7275a0c781ef4715bda872847c010b66.seg",
+      "size": 151031,
+      "sha256": "ac851190e32440ec6a2f5967b3032785c4022d0c25e545b7e5fa7966b8f48257"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000007-7a1c609bd3a743dea996828f663ea018.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000007-7a1c609bd3a743dea996828f663ea018.seg",
+      "size": 146529,
+      "sha256": "30788c5592467b7cab0fe469bf7c168ce0ddfbd54072acfbbf80c35c9570df3b"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000008-c338750e9ab6469583ec933495b053a0.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000008-c338750e9ab6469583ec933495b053a0.seg",
+      "size": 146122,
+      "sha256": "429679719aa9ab2e673c149a30db353f2902ca34a284b97b320871d2d591fe76"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000009-6d0a62684be84be9a55e468193ce6df1.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000009-6d0a62684be84be9a55e468193ce6df1.seg",
+      "size": 149034,
+      "sha256": "f474a259eb306110c8a25697476af4a0a1ae7e2ea3f862aeb69c8ab1295ffeaa"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000010-2539081059e14778bc1589303a36d2ef.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000010-2539081059e14778bc1589303a36d2ef.seg",
+      "size": 150538,
+      "sha256": "445d66d72935948447db96501a7c35167cef9573fe0acd1d0dbe0ec180e5712e"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000011-4587ae4dc85a4a66a7ff85e64bc9a769.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000011-4587ae4dc85a4a66a7ff85e64bc9a769.seg",
+      "size": 149973,
+      "sha256": "59bb0e8211d1e91dfa7e8d150fe2c213e1fb39986481501a3dbc67f40a348f25"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000012-b67cd580f1e44f13bbf14306568d1687.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000012-b67cd580f1e44f13bbf14306568d1687.seg",
+      "size": 151742,
+      "sha256": "476784cf636b1b67f967618c1cb6512d85ba4318d12643645966464850dac724"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000013-0c34994c421e46aaa1200dd550d23586.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000013-0c34994c421e46aaa1200dd550d23586.seg",
+      "size": 152465,
+      "sha256": "07583f91e647b33a931ca9914e488a2e8f4d5dfc434f3922ce9f767036064f96"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000014-d6145edd70ee425f9f483be55fdf15d0.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000014-d6145edd70ee425f9f483be55fdf15d0.seg",
+      "size": 151290,
+      "sha256": "d688a761989b680dad2d84b906cfa3668e70cc783f376d992df2ff62d0772d50"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000015-b6fad6582f834133a4d52e06ae7e05b6.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000015-b6fad6582f834133a4d52e06ae7e05b6.seg",
+      "size": 152658,
+      "sha256": "e7c6266d733c4ffac96ff6310fcb46ff76cb0f075015bb25462f05647ebae28a"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000016-f8cb944a54084273ba31b85c4601e4e4.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000016-f8cb944a54084273ba31b85c4601e4e4.seg",
+      "size": 151752,
+      "sha256": "8fd07a21f3e94059a0de64cf365530721eafe59b29e5c2d2745f176777dd606f"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000017-16be44ab4fb340dca57783bc392ffd73.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000017-16be44ab4fb340dca57783bc392ffd73.seg",
+      "size": 149790,
+      "sha256": "29d6d5471722e60ad472c34f35f24536dd20a1e850220920955cedd78a6a96cf"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000018-adc483ef62b84f29a61bf9839da7d44f.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000018-adc483ef62b84f29a61bf9839da7d44f.seg",
+      "size": 150809,
+      "sha256": "c77b387ab180a90f73a13619fe2d063529ab18865f326801b76ff294ec7cab32"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000019-614e24d1174045468718a698a8dbb840.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000019-614e24d1174045468718a698a8dbb840.seg",
+      "size": 152519,
+      "sha256": "79ea2c9f4a623d93173a9f028f55d2e23f51d79eabbb066ac616e7221ddb6e5c"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000020-c16ea59548ba4c3bb1b2a7e56d946e7d.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000020-c16ea59548ba4c3bb1b2a7e56d946e7d.seg",
+      "size": 151401,
+      "sha256": "4ea96f2c08a98ea3144272ce6d8287d45a20eb95073b111cf777c058a2387d02"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000021-32b4df374f7241f3bec286ef8cd7bfa2.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000021-32b4df374f7241f3bec286ef8cd7bfa2.seg",
+      "size": 147086,
+      "sha256": "4581dc7ab817eb5a61e3bf810582c0c73f73d062a3827a60746be2bde92c8beb"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000022-087341ade23a4f24b9ecb389b700534e.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000022-087341ade23a4f24b9ecb389b700534e.seg",
+      "size": 141355,
+      "sha256": "23f390326b7d2fd5f0d1c43b02c9b2404c9fca2d4057f9631e4bc6a8eccbf2fc"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000023-6fe55e61ef1d4c64bf74cc35ff8c562a.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000023-6fe55e61ef1d4c64bf74cc35ff8c562a.seg",
+      "size": 147186,
+      "sha256": "8a5dea453959c11ecefda98eacd4e8f04e354409bd50cc9f5a2e35d08ef4f922"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000024-2a2dc732d1ab42a6a797a0a2af5e65cb.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000024-2a2dc732d1ab42a6a797a0a2af5e65cb.seg",
+      "size": 148566,
+      "sha256": "34d0845f305ccf7dd99dcab0422d4e25f419febe06ece91e31ed975443ed6699"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000025-55672d30d24a4e8a89924363243ca1e4.seg",
+      "relative_path": "normal_B-zstd5/segments/83b4d4cce4e741f6be89a2491a8ae259-000000025-55672d30d24a4e8a89924363243ca1e4.seg",
+      "size": 92841,
+      "sha256": "062aa9ba94c201fb0bf87e678b8702437e8f9a83be420991d87535f8a12de651"
+    },
+    {
+      "run": "normal_B-zstd5",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/normal_B-zstd5/writer.lock",
+      "relative_path": "normal_B-zstd5/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/manifest.sqlite",
+      "relative_path": "paced-200-1s-zstd1/manifest.sqlite",
+      "size": 40960,
+      "sha256": "0595800990bf1cd4a3bdec027b7b6f6577d7ce6fc8dc80b33026e3d3d99e9a64"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000001-58a91a8c0ae341ef8aa0418dc2937adc.seg",
+      "relative_path": "paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000001-58a91a8c0ae341ef8aa0418dc2937adc.seg",
+      "size": 30635,
+      "sha256": "db2b1ef7d58f0bfdf3f3220d4c2ab6fe98f46e72b110f204c94114ecbc65e974"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000002-1521153b9669420dafe3331af88faab3.seg",
+      "relative_path": "paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000002-1521153b9669420dafe3331af88faab3.seg",
+      "size": 31709,
+      "sha256": "720e0445ad7d2c9e28bf62969791d2c0b3ad2050f76e566da7f0a8592eaf8746"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000003-ffa851bf6827434ea7e698ec92f33b87.seg",
+      "relative_path": "paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000003-ffa851bf6827434ea7e698ec92f33b87.seg",
+      "size": 216695,
+      "sha256": "34eaf620eb6613cba3ab6405c59741669b9f10d656da46f2d4a97c796a876b10"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000004-9ad75864efc24b9485a7cfe4e8998149.seg",
+      "relative_path": "paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000004-9ad75864efc24b9485a7cfe4e8998149.seg",
+      "size": 31260,
+      "sha256": "345450424119f5edb96d4687daed5bd93780d252bb7fe59ef49a356d24d86f61"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000005-6984713d10aa414cb3cd4f9cd7079dd1.seg",
+      "relative_path": "paced-200-1s-zstd1/segments/d779484f147347aea18b8ec024e7ec1d-000000005-6984713d10aa414cb3cd4f9cd7079dd1.seg",
+      "size": 30162,
+      "sha256": "10ca02b48a2c1c0bd18b71b5db48cb4664e98e4ffab4bb78b570f0f16c39d881"
+    },
+    {
+      "run": "paced-200-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-1s-zstd1/writer.lock",
+      "relative_path": "paced-200-1s-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "paced-200-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-zstd1/manifest.sqlite",
+      "relative_path": "paced-200-zstd1/manifest.sqlite",
+      "size": 40960,
+      "sha256": "908e5dbb6cc4d3f74c730831803fb31d91288c2840d8f056fe183b74d515307e"
+    },
+    {
+      "run": "paced-200-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-zstd1/segments/97d3fc9b2e57496085b1024c00650a51-000000001-91b7e4083a184c29a48edf22567dd785.seg",
+      "relative_path": "paced-200-zstd1/segments/97d3fc9b2e57496085b1024c00650a51-000000001-91b7e4083a184c29a48edf22567dd785.seg",
+      "size": 328736,
+      "sha256": "ac38c3cbfb13d0d397f6fbde091eb0265c0c7edcfba637b93434843fca21d3f1"
+    },
+    {
+      "run": "paced-200-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-200-zstd1/writer.lock",
+      "relative_path": "paced-200-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/manifest.sqlite",
+      "relative_path": "paced-2000-1s-zstd1/manifest.sqlite",
+      "size": 49152,
+      "sha256": "fa986e880357b1c32495f11a9921a54a834157b726380b2365a0dcecc1f1e664"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000001-50352baab99145a5811dc13c1bc4c550.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000001-50352baab99145a5811dc13c1bc4c550.seg",
+      "size": 139072,
+      "sha256": "8696b5b77cce9c1349ab89a17922b5c1b5da299935e1dcaa220b488e70e47498"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000002-bc5c35b110c3466a99f1ac810595ecbe.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000002-bc5c35b110c3466a99f1ac810595ecbe.seg",
+      "size": 133854,
+      "sha256": "0813c801e042c869be5739c90438303d12fe3a4351f06a4495d6eee095b02e71"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000003-9927ac61aa0d49c3af9cbb55ad457c76.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000003-9927ac61aa0d49c3af9cbb55ad457c76.seg",
+      "size": 136902,
+      "sha256": "2b8f4498caab8afc6efa80eb06a7146b74d5218f06cb3b01eb028ef0b4c25e89"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000004-44f051f150764618aed625b6fc9c8983.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000004-44f051f150764618aed625b6fc9c8983.seg",
+      "size": 137832,
+      "sha256": "5a7b9fc379636f2ffb18047944eef5a7f80b26f51467cccff1f8efbdf1a92045"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000005-9ded77aec25f43f6abacd86677e3f926.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000005-9ded77aec25f43f6abacd86677e3f926.seg",
+      "size": 141321,
+      "sha256": "1880d1d66293554dba1454a2b038cc6a25464455960ee8345f788a7e9e138bfa"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000006-eb94bea0c516413bb2f918908e7a8ea9.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000006-eb94bea0c516413bb2f918908e7a8ea9.seg",
+      "size": 330114,
+      "sha256": "54114e9c7630a7b1afe2effde09753a527952478ac6d78d442cff46f18450dc5"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000007-34dec0319d074cfbb9fe2a7223fcb4d2.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000007-34dec0319d074cfbb9fe2a7223fcb4d2.seg",
+      "size": 142751,
+      "sha256": "43df23b0a119f114d3f62fba24b797a6908281a4f74b9154fa5f2110fea51e57"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000008-efe2ce43683a4e869181285e0120d7de.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000008-efe2ce43683a4e869181285e0120d7de.seg",
+      "size": 143060,
+      "sha256": "88493d172414bb281c0d9d181c5fae52b7cf97ce4a976a0990b1657fec2ac084"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000009-0bc512a67fe54a5e9b669edbbd520fdc.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000009-0bc512a67fe54a5e9b669edbbd520fdc.seg",
+      "size": 144127,
+      "sha256": "5037a2b11f9a809ca4b0fed054ef916754ddc5c289c5632cec10e703544ccff7"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000010-52abfbc32f244d54a39e0cd6c6b82d3b.seg",
+      "relative_path": "paced-2000-1s-zstd1/segments/8077053e5f77495291ecfd7950853b47-000000010-52abfbc32f244d54a39e0cd6c6b82d3b.seg",
+      "size": 144096,
+      "sha256": "d1217c7920218fadde9c4abc8c53cccf084030ee28176e4ce50a1f93ef95544f"
+    },
+    {
+      "run": "paced-2000-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-1s-zstd1/writer.lock",
+      "relative_path": "paced-2000-1s-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/manifest.sqlite",
+      "relative_path": "paced-2000-zstd1/manifest.sqlite",
+      "size": 49152,
+      "sha256": "8666f8f3c7cf4d38667ca9b6db23d0a9907c5a8ad300f4802aec50418aeaeda2"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000001-c6b0ea6d500349419fbb797a5f397058.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000001-c6b0ea6d500349419fbb797a5f397058.seg",
+      "size": 139404,
+      "sha256": "b22f31042cac8f0ea2dd786287692ecea331d4b4930a1cc3df601f2a1c3a5d60"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000002-52e56fc6ba5b40af90cfffdd21bd9ee5.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000002-52e56fc6ba5b40af90cfffdd21bd9ee5.seg",
+      "size": 133888,
+      "sha256": "78b6e8c17252b15be37f77697e6191485fe05e9b92c5836e29540d54bc76b050"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000003-324b153d021c4ec9815bb96c27dec33a.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000003-324b153d021c4ec9815bb96c27dec33a.seg",
+      "size": 136703,
+      "sha256": "57a915df0a4bc76c6fca42a771f887f81b5636bc9974ed174e14d4d8ff33cedf"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000004-608c55c1a8eb4f34921f98f0a1419826.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000004-608c55c1a8eb4f34921f98f0a1419826.seg",
+      "size": 137682,
+      "sha256": "d63b62abc4eb5d2165e4b9db0624b1b1ba04349a0740a6cfdfe1269d128ec937"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000005-02fe63a02a0e4c158d8af635020c577d.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000005-02fe63a02a0e4c158d8af635020c577d.seg",
+      "size": 140672,
+      "sha256": "bf22ce4d2446a51c13183021e1537748b6f62b3e59bdc27463525a87d6f5d063"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000006-d421a479773a4204b39004d21ef69f01.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000006-d421a479773a4204b39004d21ef69f01.seg",
+      "size": 330631,
+      "sha256": "eda318c4f6e440e48db86757786bc6147f0260cb508605f3e6bc4b553073a66c"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000007-792ad92ec8d44351887081f4e03f2dca.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000007-792ad92ec8d44351887081f4e03f2dca.seg",
+      "size": 143144,
+      "sha256": "03d2d10fdfc570068985213cb3628a150a9aeb44cb14fde6205aa9349fa245a3"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000008-b4b5e6553c9a4f4ba4dc6a57491c8439.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000008-b4b5e6553c9a4f4ba4dc6a57491c8439.seg",
+      "size": 143088,
+      "sha256": "2f310a4eac4d3844d9e2fdf4cde1358dccda63c5f6ea3f8d462c3d09214bda75"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000009-a0e3351283ff4a139f675331ff2cb3ab.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000009-a0e3351283ff4a139f675331ff2cb3ab.seg",
+      "size": 143985,
+      "sha256": "00a1befa02f19448bf18bb16e689bc64c209f0d3dd447a5d96746a2b0c87d289"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000010-4ad2ec9f449444e0a4ca398f7be19ff8.seg",
+      "relative_path": "paced-2000-zstd1/segments/39569f116d2b4370b121fb5d3bc73f72-000000010-4ad2ec9f449444e0a4ca398f7be19ff8.seg",
+      "size": 144347,
+      "sha256": "acb22b877d0bbee483a8cb1ccadf5ec0c211a36be0ed5f0e67694c140842e84e"
+    },
+    {
+      "run": "paced-2000-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-2000-zstd1/writer.lock",
+      "relative_path": "paced-2000-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/manifest.sqlite",
+      "relative_path": "paced-400-1s-zstd1/manifest.sqlite",
+      "size": 40960,
+      "sha256": "3fa48334e2e55e5a3f2d9c0e43fbd63bd661846e75f61ee9f9d3f413f1fb579f"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000001-6b63fc19a0c84ce0ba6530a466be8f67.seg",
+      "relative_path": "paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000001-6b63fc19a0c84ce0ba6530a466be8f67.seg",
+      "size": 58052,
+      "sha256": "d5d5ae5c1a024066cbed7b7330e7ec5f543048d981cabb79e9a12f4e33fd8ac0"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000002-d1fe5881531e4aa285b8c87f953d4d2d.seg",
+      "relative_path": "paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000002-d1fe5881531e4aa285b8c87f953d4d2d.seg",
+      "size": 57858,
+      "sha256": "01b8ac084ba03667405e5367e31ffda58aaafb3037340edc23efc3047049ab1b"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000003-bcc41514bfd74d08b6c74f27da95446e.seg",
+      "relative_path": "paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000003-bcc41514bfd74d08b6c74f27da95446e.seg",
+      "size": 245255,
+      "sha256": "9ebcf31bece82fc77d306623303719d5d85e8576fc8f3af286d382d3f19dde5b"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000004-8c12f131afd246c0bd5a264c691942a1.seg",
+      "relative_path": "paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000004-8c12f131afd246c0bd5a264c691942a1.seg",
+      "size": 57596,
+      "sha256": "a763b22c619490243b43c02cd24d509e587b491dc7d8334f9b78cfef91dfc03b"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000005-f3385f9abfeb45a6b1e36d082a7c88f9.seg",
+      "relative_path": "paced-400-1s-zstd1/segments/8eb369bf0704478e9cc31f763582ca38-000000005-f3385f9abfeb45a6b1e36d082a7c88f9.seg",
+      "size": 52835,
+      "sha256": "7b05d814004b3b6b0eb6ce3ff9374e3593f74c8936dab88bd6da4a1ad78f6743"
+    },
+    {
+      "run": "paced-400-1s-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-1s-zstd1/writer.lock",
+      "relative_path": "paced-400-1s-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "run": "paced-400-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-zstd1/manifest.sqlite",
+      "relative_path": "paced-400-zstd1/manifest.sqlite",
+      "size": 40960,
+      "sha256": "4eda7621df9a10bfffad78ab7a14b4ba62552b9c016cbc80d27abb5bcf5cc3a6"
+    },
+    {
+      "run": "paced-400-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-zstd1/segments/aa8dc6afe0a64d66887fd006c0beee0c-000000001-3e06ba32331649e89160852384c2eaaf.seg",
+      "relative_path": "paced-400-zstd1/segments/aa8dc6afe0a64d66887fd006c0beee0c-000000001-3e06ba32331649e89160852384c2eaaf.seg",
+      "size": 140674,
+      "sha256": "e29a2ecdc1b33def094d5d5b9334eee98eae817bd1cb283a91ea90bc0e208417"
+    },
+    {
+      "run": "paced-400-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-zstd1/segments/aa8dc6afe0a64d66887fd006c0beee0c-000000002-c08f6316bd0149a8880c835e9376b662.seg",
+      "relative_path": "paced-400-zstd1/segments/aa8dc6afe0a64d66887fd006c0beee0c-000000002-c08f6316bd0149a8880c835e9376b662.seg",
+      "size": 320606,
+      "sha256": "397bcf9084658853c5aba21c215f66dc01ba00f4a6422424d98172d737401c3e"
+    },
+    {
+      "run": "paced-400-zstd1",
+      "path": "/mnt/data/polymarket-market-data-m2/local-data/phase-next/benchmarks/paced-400-zstd1/writer.lock",
+      "relative_path": "paced-400-zstd1/writer.lock",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "mixed",
+  "codec": "zstd1",
+  "target_rate": 400,
+  "batch_seconds": 1.0,
+  "target_seconds": 5,
+  "records_expected": 2000,
+  "records_admitted": 2000,
+  "records_read": 2000,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 2391735,
+  "payload_size": {
+    "min": 4,
+    "p50": 614,
+    "p95": 624,
+    "p99": 627,
+    "max": 1158192
+  },
+  "stored_bytes": 471596,
+  "logical_bytes": 3327556,
+  "compression_ratio": 7.055946191231477,
+  "send_seconds": 4.995110368999576,
+  "total_write_seconds": 5.004963016999682,
+  "throughput_records_s": 399.60335235382763,
+  "logical_write_MiB_s": 0.6340515769696681,
+  "producer_wait_seconds": 0.0,
+  "cpu_process_seconds": 0.12744591299999986,
+  "one_core_percent": 2.5463907039297102,
+  "maxrss_before_write_kib": 131024,
+  "maxrss_after_write_kib": 138208,
+  "maxrss_final_kib": 138948,
+  "sequential_read_seconds": 0.015863951000028464,
+  "sequential_read_cpu_seconds": 0.015864951000000183,
+  "logical_read_MiB_s": 200.03873521784212,
+  "strict_replay_seconds": 0.05547827500004132,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false,
+    "session_boundaries_unknown": 0,
+    "cross_session_continuity_proven": false
+  },
+  "random_segment_read_samples": 5,
+  "random_verified_first_record_p50_ms": 2.411953999853722,
+  "random_verified_first_record_p95_ms": 2.4361390001104155,
+  "fast_startup_seconds": 0.001567636999880051,
+  "full_scrub_startup_seconds": 0.013838136999765993,
+  "segments": 5,
+  "stats": {
+    "received": 2000,
+    "admitted": 2000,
+    "committed": 2000,
+    "queue_highwater_records": 12,
+    "queue_highwater_bytes": 1158806,
+    "rejected": 0,
+    "commit_latency_max_ns": 1038417276,
+    "queue_wait_max_ns": 25453520,
+    "failure": null,
+    "session_id": "8eb369bf0704478e9cc31f763582ca38"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 5,
+      "denominator": 5,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 5,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 5,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "8eb369bf0704478e9cc31f763582ca38-000000001-6b63fc19a0c84ce0ba6530a466be8f67.seg",
+        "ok": true
+      },
+      {
+        "filename": "8eb369bf0704478e9cc31f763582ca38-000000002-d1fe5881531e4aa285b8c87f953d4d2d.seg",
+        "ok": true
+      },
+      {
+        "filename": "8eb369bf0704478e9cc31f763582ca38-000000003-bcc41514bfd74d08b6c74f27da95446e.seg",
+        "ok": true
+      },
+      {
+        "filename": "8eb369bf0704478e9cc31f763582ca38-000000004-8c12f131afd246c0bd5a264c691942a1.seg",
+        "ok": true
+      },
+      {
+        "filename": "8eb369bf0704478e9cc31f763582ca38-000000005-f3385f9abfeb45a6b1e36d082a7c88f9.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "8eb369bf0704478e9cc31f763582ca38",
+        "state": "CLOSED",
+        "recorded_receive_count": 2000,
+        "committed_records_claimed": 2000,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": "1.5.7"
+}

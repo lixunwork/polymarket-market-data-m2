@@ -1,0 +1,117 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "normal_A",
+  "codec": "gzip3",
+  "target_rate": 0,
+  "target_seconds": null,
+  "records_expected": 3925,
+  "records_admitted": 3925,
+  "records_read": 3925,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 2417788,
+  "payload_size": {
+    "min": 4,
+    "p50": 614,
+    "p95": 624,
+    "p99": 627,
+    "max": 4337
+  },
+  "stored_bytes": 807485,
+  "logical_bytes": 4256427,
+  "compression_ratio": 5.27121494516926,
+  "send_seconds": 0.047338514999864856,
+  "total_write_seconds": 0.10836813900004927,
+  "throughput_records_s": 36219.132636375856,
+  "logical_write_MiB_s": 37.457920261565626,
+  "producer_wait_seconds": 0.028131164977821754,
+  "cpu_process_seconds": 0.10228289899999998,
+  "one_core_percent": 94.38465949844675,
+  "maxrss_before_write_kib": 104216,
+  "maxrss_after_write_kib": 105336,
+  "maxrss_final_kib": 108004,
+  "sequential_read_seconds": 0.030623016999925312,
+  "sequential_read_cpu_seconds": 0.030625262000000042,
+  "logical_read_MiB_s": 132.5553621828968,
+  "strict_replay_seconds": 0.10234147500023028,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false
+  },
+  "random_segment_read_samples": 4,
+  "random_verified_first_record_p50_ms": 8.039307999752054,
+  "random_verified_first_record_p95_ms": 8.15991599984045,
+  "fast_startup_seconds": 0.0016140739999173093,
+  "full_scrub_startup_seconds": 0.02678177199959464,
+  "segments": 4,
+  "stats": {
+    "received": 3925,
+    "admitted": 3925,
+    "committed": 3925,
+    "queue_highwater_records": 2000,
+    "queue_highwater_bytes": 1229576,
+    "rejected": 0,
+    "commit_latency_max_ns": 73729539,
+    "failure": null,
+    "session_id": "b1fc07e65bc440e3a74be1f0b5ce6253"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 4,
+      "denominator": 4,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 4,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 4,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "b1fc07e65bc440e3a74be1f0b5ce6253-000000001-23dfba9a7982449b9db1e1d3293138fb.seg",
+        "ok": true
+      },
+      {
+        "filename": "b1fc07e65bc440e3a74be1f0b5ce6253-000000002-93bc197323bc4fa59ae034b70dfd5ee0.seg",
+        "ok": true
+      },
+      {
+        "filename": "b1fc07e65bc440e3a74be1f0b5ce6253-000000003-583b4cf468f04f3dab0df2ef91429cd7.seg",
+        "ok": true
+      },
+      {
+        "filename": "b1fc07e65bc440e3a74be1f0b5ce6253-000000004-00ec4b1888c44cc282a346f7a3128791.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "b1fc07e65bc440e3a74be1f0b5ce6253",
+        "state": "CLOSED",
+        "recorded_receive_count": 3925,
+        "committed_records_claimed": 3925,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": null
+}

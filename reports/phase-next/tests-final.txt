@@ -1,0 +1,67 @@
+test_absolute_size_delete_and_fixed_tokens (test_core.LocalCase.test_absolute_size_delete_and_fixed_tokens) ... ok
+test_audit_denominator_does_not_hide_unindexed_final (test_core.LocalCase.test_audit_denominator_does_not_hide_unindexed_final) ... ok
+test_best_mismatch_rejects_batch (test_core.LocalCase.test_best_mismatch_rejects_batch) ... ok
+test_byte_capacity_and_oversize (test_core.LocalCase.test_byte_capacity_and_oversize) ... {"alert": "M2_RECORDING_STOPPED", "reason": "oversize message", "session_id": "2954eb98847049d08956e248b9b13d9c", "last_received_seq": 1}
+ok
+test_candidate_replay_identity_is_deterministic (test_core.LocalCase.test_candidate_replay_identity_is_deterministic) ... ok
+test_depth_compare_checks_nonbest (test_core.LocalCase.test_depth_compare_checks_nonbest) ... ok
+test_disconnect_requires_new_snapshot_and_new_candidate (test_core.LocalCase.test_disconnect_requires_new_snapshot_and_new_candidate) ... ok
+test_disk_reserve (test_core.LocalCase.test_disk_reserve) ... {"alert": "M2_RECORDING_STOPPED", "reason": "writer failure: StorageError: disk reserve reached; recording stopped", "session_id": "0ab811caa5714087954efefbe7a7bfd0", "last_received_seq": 1}
+ok
+test_duplicate_final_and_partial_quarantined (test_core.LocalCase.test_duplicate_final_and_partial_quarantined) ... ok
+test_duplicate_writer_cross_process (test_core.LocalCase.test_duplicate_writer_cross_process) ... ok
+test_duplicate_writer_refused (test_core.LocalCase.test_duplicate_writer_refused) ... ok
+test_enospc_before_prepare (test_core.LocalCase.test_enospc_before_prepare) ... {"alert": "M2_RECORDING_STOPPED", "reason": "writer failure: OSError: [Errno 28] injected disk full", "session_id": "52aeec40eb7940ac825e93a56c255095", "last_received_seq": 1}
+ok
+test_exact_bytes_and_segment_boundaries (test_core.LocalCase.test_exact_bytes_and_segment_boundaries) ... ok
+test_feed_fake_connection_records_exact_bytes_and_disconnect (test_core.LocalCase.test_feed_fake_connection_records_exact_bytes_and_disconnect) ... ok
+test_invalid_multi_token_delta_atomic (test_core.LocalCase.test_invalid_multi_token_delta_atomic) ... ok
+test_l1_process_can_read_commits_while_l0_open (test_core.LocalCase.test_l1_process_can_read_commits_while_l0_open) ... ok
+test_metadata_observation_not_effective_time (test_core.LocalCase.test_metadata_observation_not_effective_time) ... ok
+test_queue_overflow_fails_closed (test_core.LocalCase.test_queue_overflow_fails_closed) ... {"alert": "M2_RECORDING_STOPPED", "reason": "queue capacity exceeded", "session_id": "fc4e3c1d9ed14a509129149c4da2e374", "last_received_seq": 3}
+ok
+test_real_sigkill_commit_boundaries (test_core.LocalCase.test_real_sigkill_commit_boundaries) ... ok
+test_rest_bytes_and_http_error_evidence (test_core.LocalCase.test_rest_bytes_and_http_error_evidence) ... ok
+test_rest_missing_body_is_a_gap (test_core.LocalCase.test_rest_missing_body_is_a_gap) ... ok
+test_rest_oversize_is_not_silently_truncated (test_core.LocalCase.test_rest_oversize_is_not_silently_truncated) ... {"alert": "M2_RECORDING_STOPPED", "reason": "REST response exceeds configured message limit; incomplete body", "session_id": "530407feabd14ea0a65a7d891c4c8962", "last_received_seq": 2}
+ok
+test_rest_rejects_nonpublic_endpoint (test_core.LocalCase.test_rest_rejects_nonpublic_endpoint) ... ok
+test_rest_snapshot_does_not_replace_ws (test_core.LocalCase.test_rest_snapshot_does_not_replace_ws) ... ok
+test_rest_truncated_body_is_not_marked_complete (test_core.LocalCase.test_rest_truncated_body_is_not_marked_complete) ... ok
+test_restart_session_and_connection_sequence (test_core.LocalCase.test_restart_session_and_connection_sequence) ... ok
+test_truncated_committed_segment_not_rehashed_as_valid (test_core.LocalCase.test_truncated_committed_segment_not_rehashed_as_valid) ... ok
+test_unindexed_file_is_evidence_not_admitted (test_core.LocalCase.test_unindexed_file_is_evidence_not_admitted) ... ok
+test_access_denial_does_not_retry (test_next_modules.Case.test_access_denial_does_not_retry) ... ok
+test_clock_unavailable_not_fake_offset (test_next_modules.Case.test_clock_unavailable_not_fake_offset) ... ok
+test_futures_pu_and_venue_identity (test_next_modules.Case.test_futures_pu_and_venue_identity) ... ok
+test_group_capacity_and_missing_group_leg (test_next_modules.Case.test_group_capacity_and_missing_group_leg) ... ok
+test_information_pool_uses_price_movement_not_update_count (test_next_modules.Case.test_information_pool_uses_price_movement_not_update_count) ... ok
+test_metadata_history_actual_recorded_rest_and_no_future (test_next_modules.Case.test_metadata_history_actual_recorded_rest_and_no_future) ... ok
+test_multi_source_continuous_supervision_and_stop (test_next_modules.Case.test_multi_source_continuous_supervision_and_stop) ... ok
+test_quality_keeps_missing_conditions_and_relation_denominator (test_next_modules.Case.test_quality_keeps_missing_conditions_and_relation_denominator) ... ok
+test_recorded_rest_full_depth_match_and_nonbest_mismatch (test_next_modules.Case.test_recorded_rest_full_depth_match_and_nonbest_mismatch) ... ok
+test_spot_sequence_bridge_and_gap_actual_rest (test_next_modules.Case.test_spot_sequence_bridge_and_gap_actual_rest) ... ok
+test_unaligned_rest_never_overwrites_or_counts_as_match (test_next_modules.Case.test_unaligned_rest_never_overwrites_or_counts_as_match) ... ok
+test_all_codecs_mixed_segments_exact_bytes_and_random_access (test_phase_next.Regression.test_all_codecs_mixed_segments_exact_bytes_and_random_access) ... ok
+test_compressed_corruption_and_decompression_bounds (test_phase_next.Regression.test_compressed_corruption_and_decompression_bounds) ... ok
+test_exact_m1_500_book_frame_recorder_and_strict_replay (test_phase_next.Regression.test_exact_m1_500_book_frame_recorder_and_strict_replay) ... ok
+test_fast_startup_skips_full_hash_but_strict_detects_same_size_corruption (test_phase_next.Regression.test_fast_startup_skips_full_hash_but_strict_detects_same_size_corruption) ... ok
+test_known_quarantine_and_unknown_crash_tail (test_phase_next.Regression.test_known_quarantine_and_unknown_crash_tail) ... ok
+test_large_frame_does_not_remove_bounds (test_phase_next.Regression.test_large_frame_does_not_remove_bounds) ... {"alert": "M2_RECORDING_STOPPED", "reason": "oversize message", "session_id": "1fe90b47e60c434dae96ac2857116dda", "last_received_seq": 1}
+ok
+test_large_rest_exact_bytes (test_phase_next.Regression.test_large_rest_exact_bytes) ... ok
+test_missing_last_manifest_index_detected_before_first_yield (test_phase_next.Regression.test_missing_last_manifest_index_detected_before_first_yield) ... ok
+test_missing_middle_with_later_segment (test_phase_next.Regression.test_missing_middle_with_later_segment) ... ok
+test_missing_tail_even_without_orphan (test_phase_next.Regression.test_missing_tail_even_without_orphan) ... ok
+test_real_sigkill_compressed_recovery (test_phase_next.Regression.test_real_sigkill_compressed_recovery) ... ok
+test_strict_gate_rejects_incomplete_rest_link (test_phase_next.Regression.test_strict_gate_rejects_incomplete_rest_link) ... ok
+test_strict_gate_rejects_recorded_gap_even_with_complete_bytes (test_phase_next.Regression.test_strict_gate_rejects_recorded_gap_even_with_complete_bytes) ... ok
+test_strict_offline_gate_does_not_block_live_exploration (test_phase_next.Regression.test_strict_offline_gate_does_not_block_live_exploration) ... ok
+test_ws_transport_limit_and_real_reconnect (test_phase_next.Regression.test_ws_transport_limit_and_real_reconnect) ... ok
+test_ws_transport_oversize_stops_without_fake_received_frame (test_phase_next.Regression.test_ws_transport_oversize_stops_without_fake_received_frame) ... {"alert": "M2_RECORDING_STOPPED", "reason": "WS transport message limit exceeded; unreceived count unknown", "session_id": "b1e0a8a508054816bb79a85cd7affef3", "last_received_seq": 5}
+ok
+
+----------------------------------------------------------------------
+Ran 55 tests in 18.911s
+
+OK

@@ -1,0 +1,18 @@
+# EXAMPLE ONLY. Do not install/enable without operator approval.
+# Intentionally limited to <=30s and a brand-new isolated data directory.
+[Unit]
+Description=M2 isolated read-only market-data probe (not production)
+After=network-online.target
+[Service]
+Type=oneshot
+User=REPLACE_WITH_AUTHORIZED_USER
+WorkingDirectory=/REPLACE/WITH/ISOLATED/M2/PROJECT
+Environment=PYTHONPATH=src
+ExecStart=/REPLACE/WITH/ISOLATED/M2/PROJECT/.venv/bin/python -m m2.cli collect /REPLACE/WITH/FRESH/ISOLATED/ROOT --seconds 30 --confirm-isolated-probe --codec zstd1
+NoNewPrivileges=true
+MemoryMax=3G
+CPUQuota=70%
+Nice=10
+TimeoutStartSec=50
+Restart=no
+# No Install section: cannot be enabled as a production service.

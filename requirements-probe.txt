@@ -1,2 +1,3 @@
-# Optional live WS probe only; offline core/tests are stdlib.
+# Pinned WebSocket runtime and local transport regression dependency.
 websockets==16.0
+# Zstd candidate uses existing system libzstd; no automatic OS installation.

@@ -1,3 +1,5 @@
+> Historical baseline document for commit `0c913512`; current changes and superseding constraints are specified in [phase-next.md](phase-next.md).
+
 # Prototype data dictionary
 
 `segments/*.seg`: magic M2SEG + version, followed by big-endian unsigned header/payload lengths, UTF-8 canonical JSON header, and exact payload bytes. SHA256 stored per record and per segment. No compression currently.

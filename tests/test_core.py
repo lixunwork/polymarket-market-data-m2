@@ -78,7 +78,7 @@ class LocalCase(unittest.TestCase):
         with self.rec() as a:
             ws(a,b'a','c1'); ws(a,b'b','c2'); ws(a,b'c','c1'); a.receive('polymarket','disconnect','c1',b'{}')
         with self.rec() as b: ws(b,b'd','c1')
-        out=list(replay(self.root)); self.assertEqual([h['frame_seq'] for h,p in out],[1,1,2,None,1]); self.assertEqual([h['record_seq'] for h,p in out],[1,2,3,4,1]); self.assertNotEqual(a.session,b.session); self.assertEqual(a.boot,b.boot)
+        out=list(replay(self.root,mode="exploratory")); self.assertEqual([h['frame_seq'] for h,p in out],[1,1,2,None,1]); self.assertEqual([h['record_seq'] for h,p in out],[1,2,3,4,1]); self.assertNotEqual(a.session,b.session); self.assertEqual(a.boot,b.boot)
         self.assertEqual([s['state'] for s in rows(self.root,'sessions')],['CLOSED','CLOSED'])
 
     def test_duplicate_writer_refused(self):
@@ -120,7 +120,7 @@ class LocalCase(unittest.TestCase):
             with self.assertRaises(RecordingStopped): ws(r,b'd')
         finally: release.set(); stats=r.close()
         self.assertEqual(stats['received'],3); self.assertEqual(stats['rejected'],1); self.assertEqual(stats['committed'],2)
-        self.assertEqual([p for h,p in replay(self.root)],[b'a',b'b'])
+        self.assertEqual([p for h,p in replay(self.root,mode="exploratory")],[b'a',b'b'])
         self.assertEqual(rows(self.root,'sessions')[0]['last_received_seq'],3)
         self.assertEqual(rows(self.root,'sessions')[0]['state'],'FAILED')
 
@@ -142,7 +142,7 @@ class LocalCase(unittest.TestCase):
         original=self.root/'segments'/rows(self.root,'segments')[0]['filename']; duplicate=original.with_name('orphan.seg'); duplicate.write_bytes(original.read_bytes())
         with Store(self.root,reserve_bytes=0): pass
         issues=rows(self.root,'issues'); self.assertEqual(len(issues),1); self.assertEqual(issues[0]['evidence_origin'],'recovery_observation')
-        self.assertEqual([p for h,p in replay(self.root)],[b'ok']); self.assertTrue(duplicate.exists())
+        self.assertEqual([p for h,p in replay(self.root,mode="exploratory")],[b'ok']); self.assertTrue(duplicate.exists())
         with Store(self.root,reserve_bytes=0): pass
         self.assertEqual(len(rows(self.root,'issues')),1)
 
@@ -163,14 +163,14 @@ class LocalCase(unittest.TestCase):
                 with Store(root,reserve_bytes=0): pass
                 self.assertEqual(rows(root,'sessions')[0]['state'],'INTERRUPTED')
                 after=phase in ('after_prepare','after_rename','after_commit')
-                self.assertEqual([p for h,p in replay(root)],[b'\x00 exact \xff'] if after else [])
+                self.assertEqual([p for h,p in replay(root,mode="exploratory")],[b'\x00 exact \xff'] if after else [])
                 seg=rows(root,'segments')
                 if after:
                     self.assertEqual(seg[0]['status'],'COMMITTED'); self.assertEqual(seg[0]['recovered'],int(phase!='after_commit'))
                 else:
                     self.assertEqual(seg,[]); self.assertEqual(len(rows(root,'issues')),1)
                 with Recorder(root,reserve_bytes=0) as r: ws(r,b'new session')
-                self.assertEqual(list(replay(root))[-1][1],b'new session')
+                self.assertEqual(list(replay(root,mode="exploratory"))[-1][1],b'new session')
 
     def test_l1_process_can_read_commits_while_l0_open(self):
         with self.rec(batch_records=1) as r:
@@ -178,7 +178,7 @@ class LocalCase(unittest.TestCase):
             while r.stats['committed']<1 and time.monotonic()<deadline: time.sleep(.005)
             self.assertEqual(r.stats['committed'],1)
             m=self.root/'tokens.json'; m.write_text('{"a":"YES"}')
-            cp=subprocess.run([sys.executable,'-m','m2.cli','replay',str(self.root),'--token-map',str(m)],capture_output=True,timeout=10)
+            cp=subprocess.run([sys.executable,'-m','m2.cli','replay',str(self.root),'--token-map',str(m),'--mode','exploratory'],capture_output=True,timeout=10)
             self.assertEqual(cp.returncode,0,cp.stderr); self.assertEqual(json.loads(cp.stdout)['books']['a']['state'],'SYNCING')
             ws(r,msg(delta([change()])))
         self.assertEqual(len(list(replay(self.root))),2)
@@ -199,12 +199,14 @@ class LocalCase(unittest.TestCase):
         with self.rec() as r:
             ws(r,msg(book())); ws(r,msg(delta([change(size='3')])))
             r.receive('polymarket','rest_response','rest',msg(book(ts='999')))
-        out=self.replay_books().summary()['books']['a']; self.assertEqual(out['bids']['0.4'],'3')
+        rb=Rebuilder({'a':'YES'})
+        for h,p in replay(self.root,mode='exploratory'): rb.apply(h,p)
+        out=rb.summary()['books']['a']; self.assertEqual(out['bids']['0.4'],'3')
 
     def test_disconnect_requires_new_snapshot_and_new_candidate(self):
         with self.rec() as r:
             ws(r,msg(book())); r.receive('polymarket','disconnect','c',b'{}'); ws(r,msg(delta([change()])),'new'); ws(r,msg(book(ts='1002')),'new')
-        rb=Rebuilder({'a':'YES'}); records=list(replay(self.root)); rb.apply(*records[0]); first=rb.books['a'].candidate_interval_id; rb.apply(*records[1]); self.assertIsNone(rb.books['a'].candidate_interval_id); self.assertFalse(rb.apply(*records[2])); self.assertTrue(rb.apply(*records[3])); self.assertNotEqual(first,rb.books['a'].candidate_interval_id); self.assertIsNone(rb.books['a'].interval_id)
+        rb=Rebuilder({'a':'YES'}); records=list(replay(self.root,mode="exploratory")); rb.apply(*records[0]); first=rb.books['a'].candidate_interval_id; rb.apply(*records[1]); self.assertIsNone(rb.books['a'].candidate_interval_id); self.assertFalse(rb.apply(*records[2])); self.assertTrue(rb.apply(*records[3])); self.assertNotEqual(first,rb.books['a'].candidate_interval_id); self.assertIsNone(rb.books['a'].interval_id)
 
     def test_depth_compare_checks_nonbest(self):
         with self.rec() as r: ws(r,msg(book()))
@@ -252,7 +254,7 @@ class LocalCase(unittest.TestCase):
         def fail(*a,**k): raise TimeoutError('injected timeout')
         with self.rec() as r:
             result=capture_rest_once(r,'https://gamma-api.polymarket.com/markets/keyset?limit=1',opener=fail)
-        self.assertFalse(result['ok']); out=list(replay(self.root)); self.assertEqual([h['stream_type'] for h,p in out],['rest_request','gap'])
+        self.assertFalse(result['ok']); out=list(replay(self.root,mode="exploratory")); self.assertEqual([h['stream_type'] for h,p in out],['rest_request','gap'])
         self.assertTrue(json.loads(out[1][1])['upstream_body_unknown'])
 
     def test_rest_truncated_body_is_not_marked_complete(self):
@@ -261,7 +263,7 @@ class LocalCase(unittest.TestCase):
             status=200; headers={'Content-Length':'100','Set-Cookie':'not-recorded'}
         with self.rec() as r:
             result=capture_rest_once(r,'https://api.binance.com/api/v3/time',opener=lambda *a,**k:Response(b'{'))
-        self.assertFalse(result['ok']); out=list(replay(self.root)); self.assertEqual([h['stream_type'] for h,p in out],['rest_request','rest_partial_response','gap']); self.assertEqual(out[1][1],b'{'); self.assertEqual(json.loads(out[2][1])['expected_bytes'],100)
+        self.assertFalse(result['ok']); out=list(replay(self.root,mode="exploratory")); self.assertEqual([h['stream_type'] for h,p in out],['rest_request','rest_partial_response','gap']); self.assertEqual(out[1][1],b'{'); self.assertEqual(json.loads(out[2][1])['expected_bytes'],100)
 
     def test_rest_oversize_is_not_silently_truncated(self):
         from io import BytesIO
@@ -269,7 +271,7 @@ class LocalCase(unittest.TestCase):
             status=200; headers={}
         with self.rec(max_payload=512) as r:
             result=capture_rest_once(r,'https://api.binance.com/api/v3/time',opener=lambda *a,**k:Response(b'x'*513))
-        self.assertFalse(result['ok']); out=list(replay(self.root)); self.assertEqual([h['stream_type'] for h,p in out],['rest_request','gap'])
+        self.assertFalse(result['ok']); out=list(replay(self.root,mode="exploratory")); self.assertEqual([h['stream_type'] for h,p in out],['rest_request','gap'])
         self.assertTrue(json.loads(out[1][1])['captured_prefix_not_admitted'])
 
     def test_rest_rejects_nonpublic_endpoint(self):
@@ -290,6 +292,6 @@ class LocalCase(unittest.TestCase):
         fake=Fake()
         with self.rec() as r:
             result=asyncio.run(capture_once(r,'polymarket','wss://example.invalid',{'type':'market','assets_ids':['123']},1,connector=lambda *a,**k:fake))
-        self.assertTrue(result['received_message']); self.assertIn('injected disconnect',result['reason']); records=list(replay(self.root)); self.assertEqual([h['stream_type'] for h,p in records],['connection_attempt','connection_open','subscription_attempt','subscription_sent','ws_message','disconnect']); self.assertEqual(records[4][1],b'   {"x":1}\n'); self.assertFalse(fake.assert_decode)
+        self.assertTrue(result['received_message']); self.assertIn('injected disconnect',result['reason']); records=list(replay(self.root,mode="exploratory")); self.assertEqual([h['stream_type'] for h,p in records],['connection_attempt','connection_open','subscription_attempt','subscription_sent','ws_message','disconnect']); self.assertEqual(records[4][1],b'   {"x":1}\n'); self.assertFalse(fake.assert_decode)
 
 if __name__=='__main__': unittest.main()

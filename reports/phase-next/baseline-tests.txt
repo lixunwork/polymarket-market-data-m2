@@ -1,0 +1,8 @@
+{"alert": "M2_RECORDING_STOPPED", "reason": "oversize message or queue capacity exceeded", "session_id": "61509ea5fca3405fbfecb8f3d4158444", "last_received_seq": 1}
+{"alert": "M2_RECORDING_STOPPED", "reason": "writer failure: StorageError: disk reserve reached; recording stopped", "session_id": "221f493f25bd40eab40a0296073d49de", "last_received_seq": 1}
+{"alert": "M2_RECORDING_STOPPED", "reason": "writer failure: OSError: [Errno 28] injected disk full", "session_id": "7e40978636e24524bf7c3ef2549600b0", "last_received_seq": 1}
+{"alert": "M2_RECORDING_STOPPED", "reason": "oversize message or queue capacity exceeded", "session_id": "181e87caecca45c0a4238023c95868af", "last_received_seq": 3}
+----------------------------------------------------------------------
+Ran 28 tests in 4.983s
+
+OK

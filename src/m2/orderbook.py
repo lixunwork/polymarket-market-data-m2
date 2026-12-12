@@ -6,6 +6,8 @@ import copy
 import json
 import time
 import hashlib
+import urllib.parse
+from .rest_records import RestJoin
 
 
 def number(x, *, price=False):
@@ -44,6 +46,8 @@ class Book:
     exchange_timestamp_ms: int|None=None
     reason: str='no snapshot'
     last_record_seq: int|None=None
+    condition_id: str|None=None
+    state_hash: str|None=None
     def best(self):
         return max(self.bids,default=None), min(self.asks,default=None)
     def invalidate(self,reason,state='POLLUTED'):
@@ -55,8 +59,8 @@ class Rebuilder:
         if not token_outcomes or any(not isinstance(k,str) or not k or not isinstance(v,str) or not v for k,v in token_outcomes.items()):
             raise ValueError('fixed token/outcome mapping required')
         self.books={k:Book(k,v) for k,v in token_outcomes.items()}
-        self.session=None; self.last_seq=0; self.frames={}
-        self.counters={'raw_ws_messages':0,'applied_book_events':0,'rejected_messages':0,'best_compared':0,'best_mismatched':0,'full_depth_compared':0,'full_depth_mismatched':0}
+        self.session=None; self.last_seq=0; self.frames={}; self.rest=RestJoin()
+        self.counters={'raw_ws_messages':0,'applied_book_events':0,'rejected_messages':0,'best_compared':0,'best_mismatched':0,'full_depth_compared':0,'full_depth_mismatched':0,'recorded_depth_aligned':0,'recorded_depth_unaligned':0,'recorded_depth_matched':0}
 
     def invalidate(self,reason,state='POLLUTED',conn=None):
         for b in self.books.values():
@@ -69,9 +73,13 @@ class Rebuilder:
         if seq!=self.last_seq+1:
             self.invalidate('local record sequence gap')
         self.last_seq=seq
+        observation=self.rest.consume(h,payload)
+        if observation is not None and h['source']=='polymarket': self.compare_recorded_depth(observation)
         if h['source']!='polymarket': return
         if h['stream_type'] in ('disconnect','gap','connection_open','subscription_attempt','unsubscribe_attempt'):
-            self.invalidate(h['stream_type'],'DISCONNECTED',conn); return
+            self.invalidate(h['stream_type'],'DISCONNECTED',conn)
+            if h['stream_type']=='disconnect':self.frames.pop(conn,None)
+            return
         if h['stream_type']!='ws_message': return  # REST only used as comparison; never replaces a live book
         self.counters['raw_ws_messages']+=1
         fseq=h.get('frame_seq')
@@ -96,6 +104,7 @@ class Rebuilder:
                     b=get(e['asset_id']); ts=event_time(e['timestamp'])
                     if b.connection==conn and b.exchange_timestamp_ms is not None and ts<b.exchange_timestamp_ms: raise ValueError('stale WS snapshot')
                     b.bids=levels(e['bids']); b.asks=levels(e['asks']); check_book(b)
+                    b.condition_id=e.get('market'); b.state_hash=e.get('hash')
                     if b.state!='SYNCING' or b.connection!=conn:
                         b.candidate_interval_id=hashlib.sha256(json.dumps([session,h['connection_id'],seq,b.token],separators=(',',':')).encode()).hexdigest()
                     b.state='SYNCING'; b.connection=conn; b.exchange_timestamp_ms=ts; b.last_record_seq=seq
@@ -113,7 +122,8 @@ class Rebuilder:
                         d=b.bids if side=='BUY' else b.asks
                         if q: d[p]=q
                         else: d.pop(p,None)
-                        b.exchange_timestamp_ms=ts; b.last_record_seq=seq
+                        if e.get('market') is not None and b.condition_id is not None and e['market']!=b.condition_id: raise ValueError('condition identity changed')
+                        b.exchange_timestamp_ms=ts; b.last_record_seq=seq; b.state_hash=c.get('hash')
                         if 'best_bid' in c and 'best_ask' in c:
                             best_checks[b.token]=(number(c['best_bid'],price=True),number(c['best_ask'],price=True))
                         else: best_checks.pop(b.token,None)
@@ -143,6 +153,32 @@ class Rebuilder:
             return False
         self.books.update(staged); self.counters['applied_book_events']+=applied
         return True
+
+    def compare_recorded_depth(self,obs):
+        """Compare all levels only with exact observed identity/hash/time correlation.
+        REST never overwrites live state. Even exact matches are point evidence,
+        not upstream continuity proof. Strict VALID remains blocked.
+        """
+        u=urllib.parse.urlsplit(obs.url)
+        if u.hostname!='clob.polymarket.com' or u.path!='/book':return None
+        try:
+            if obs.status!=200:raise ValueError('non-success REST response')
+            tokens=urllib.parse.parse_qs(u.query).get('token_id',[])
+            if len(tokens)!=1:raise ValueError('ambiguous request token')
+            ref=json.loads(obs.raw,parse_float=Decimal); token=tokens[0]
+            b=self.books[token]
+            if b.state!='SYNCING' or not b.condition_id or not b.state_hash or ref['asset_id']!=token or ref['market']!=b.condition_id or ref['hash']!=b.state_hash or event_time(ref['timestamp'])!=b.exchange_timestamp_ms:
+                raise ValueError('no exact observed correlation')
+            bid,ask=levels(ref['bids']),levels(ref['asks'])
+        except (KeyError,ValueError,TypeError,InvalidOperation):
+            self.counters['recorded_depth_unaligned']+=1;return {'status':'UNALIGNED','strict_valid':False}
+        self.counters['recorded_depth_aligned']+=1
+        self.counters['full_depth_compared']+=1
+        equal=(b.bids==bid and b.asks==ask)
+        if not equal:
+            self.counters['full_depth_mismatched']+=1;b.invalidate('same observed identity/hash/time but full-depth mismatch')
+        else:self.counters['recorded_depth_matched']+=1
+        return {'status':'MATCHED_POINT_UNPROVEN_CONTINUITY' if equal else 'MISMATCH','strict_valid':False,'rest_record_seq':obs.header['record_seq'],'book_record_seq':b.last_record_seq}
 
     def compare_depth(self,token,reference,*,comparable=False):
         """Diagnostics only. Caller cannot grant strict validity. No verified REST/WS watermark yet."""

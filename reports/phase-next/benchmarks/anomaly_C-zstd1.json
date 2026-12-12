@@ -1,0 +1,129 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "anomaly_C",
+  "codec": "zstd1",
+  "target_rate": 0,
+  "target_seconds": null,
+  "records_expected": 6194,
+  "records_admitted": 6194,
+  "records_read": 6194,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 4894791,
+  "payload_size": {
+    "min": 4,
+    "p50": 614,
+    "p95": 622,
+    "p99": 625,
+    "max": 1158192
+  },
+  "stored_bytes": 986276,
+  "logical_bytes": 7797612,
+  "compression_ratio": 7.906115529527232,
+  "send_seconds": 0.10206760300025053,
+  "total_write_seconds": 0.14981326600036482,
+  "throughput_records_s": 41344.803203108306,
+  "logical_write_MiB_s": 49.637675569285456,
+  "producer_wait_seconds": 0.07854090698992877,
+  "cpu_process_seconds": 0.1379213989999999,
+  "one_core_percent": 92.0622069608068,
+  "maxrss_before_write_kib": 107680,
+  "maxrss_after_write_kib": 120016,
+  "maxrss_final_kib": 120016,
+  "sequential_read_seconds": 0.04236705299990717,
+  "sequential_read_cpu_seconds": 0.042264644999999934,
+  "logical_read_MiB_s": 175.52276514766004,
+  "strict_replay_seconds": 0.15254806900020412,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false
+  },
+  "random_segment_read_samples": 7,
+  "random_verified_first_record_p50_ms": 6.276074000197696,
+  "random_verified_first_record_p95_ms": 7.09624499995698,
+  "fast_startup_seconds": 0.0020206459998917126,
+  "full_scrub_startup_seconds": 0.03967320900028426,
+  "segments": 7,
+  "stats": {
+    "received": 6194,
+    "admitted": 6194,
+    "committed": 6194,
+    "queue_highwater_records": 2000,
+    "queue_highwater_bytes": 2386280,
+    "rejected": 0,
+    "commit_latency_max_ns": 64760264,
+    "failure": null,
+    "session_id": "d333669510154cedb75390d8cdc90b31"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 7,
+      "denominator": 7,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 7,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 7,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000001-15d4919f95a948ab8279ab41bfe4322a.seg",
+        "ok": true
+      },
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000002-81988a128c5e40ca82c270e6d0dfc214.seg",
+        "ok": true
+      },
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000003-186fd7270eb94b5ab3dd5731f6da153a.seg",
+        "ok": true
+      },
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000004-4e81ee04e296446699029ca9bb8d8a7c.seg",
+        "ok": true
+      },
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000005-31baa2a137e14ef4af818dd57017cb5e.seg",
+        "ok": true
+      },
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000006-05b2b3c4e5ca4c49b2eea8d4918cfe5c.seg",
+        "ok": true
+      },
+      {
+        "filename": "d333669510154cedb75390d8cdc90b31-000000007-0946d7571e874f3a829f72213e8851db.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "d333669510154cedb75390d8cdc90b31",
+        "state": "CLOSED",
+        "recorded_receive_count": 6194,
+        "committed_records_claimed": 6194,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": "1.5.7"
+}

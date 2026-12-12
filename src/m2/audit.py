@@ -1,7 +1,7 @@
 """Read-only local manifest reconciliation, never certifies exchange completeness."""
 from pathlib import Path
 import contextlib
-from .storage import manifest_read, Store
+from .storage import manifest_read, Store, _segment_path
 
 
 def audit(root, *, full_verify=False):
@@ -24,7 +24,7 @@ def audit(root, *, full_verify=False):
     if full_verify:
         for r in committed:
             try:
-                Store.validate(root/'segments'/r['filename'],r)
+                Store.validate(_segment_path(root/'segments',r['filename']),r)
                 verification.append({'filename':r['filename'],'ok':True})
             except Exception as e:
                 verification.append({'filename':r['filename'],'ok':False,'reason':str(e)})

@@ -20,10 +20,19 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 
 
-def capture_rest_once(rec,url,*,timeout=5.0,opener=None):
+def validate_public_url(url):
     u=urllib.parse.urlsplit(url)
     if u.scheme!='https' or u.hostname not in HOSTS or u.username or u.password or u.fragment or u.port not in (None,443) or u.path not in HOSTS[u.hostname][1]:
         raise ValueError('only approved public GET endpoints')
+    # Reject credential-like fields before logging any URL; only public filters.
+    allowed={'limit','cursor','after_cursor','token_id','symbol','symbols','active','closed','archived','event_id','slug','condition_id','protocol_version','order','ascending','offset'}
+    if any(k not in allowed for k,v in urllib.parse.parse_qsl(u.query,keep_blank_values=True)):
+        raise ValueError('unapproved public query field')
+    return u
+
+
+def capture_rest_once(rec,url,*,timeout=5.0,opener=None):
+    u=validate_public_url(url)
     if not 0<timeout<=10: raise ValueError('probe timeout out of bounds')
     source=HOSTS[u.hostname][0]; conn=uuid.uuid4().hex
     if opener is None:
@@ -52,6 +61,7 @@ def capture_rest_once(rec,url,*,timeout=5.0,opener=None):
             received=(time.time_ns(),time.monotonic_ns())
         if len(raw)>rec.max_payload:
             ctl('gap',{'reason':'REST_RESPONSE_EXCEEDS_CONFIGURED_MAX_PAYLOAD','status':status,'captured_prefix_not_admitted':True})
+            rec.fail('REST response exceeds configured message limit; incomplete body')
             return {'source':source,'url':url,'ok':False,'status':status,'reason':'oversized body; not silently truncated'}
         if declared is not None and not transfer and len(raw)!=int(declared):
             rec.receive(source,'rest_partial_response',conn,raw,received=received)

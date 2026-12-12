@@ -1,0 +1,9 @@
+{
+  "sample_zip_sha256": "be111b0a65c27b174a417a3617963435ae46d22f92edf638a813e8da57854d7d",
+  "segment": "anomaly_C/seg_00490.jsonl.gz",
+  "frame_seq": 672444,
+  "recv_utc": "2026-12-09T03:05:20.413899Z",
+  "bytes": 1158192,
+  "payload_sha256": "cdb18ac83f85e5a62815b0c462768d1a5644678120544cd23e50145e20fdf0cc",
+  "book_count": 500
+}

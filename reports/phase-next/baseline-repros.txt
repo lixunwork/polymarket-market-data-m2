@@ -1,0 +1,5 @@
+{"alert": "M2_RECORDING_STOPPED", "reason": "oversize message or queue capacity exceeded", "session_id": "978ee8f4e75d4f6a943229033afa1981", "last_received_seq": 1}
+oversize reproduced oversize message or queue capacity exceeded
+{'received': 1, 'admitted': 0, 'committed': 0, 'queue_highwater_records': 0, 'queue_highwater_bytes': 0, 'rejected': 1, 'commit_latency_max_ns': 0, 'failure': 'oversize message or queue capacity exceeded', 'session_id': '978ee8f4e75d4f6a943229033afa1981'}
+orphan ['bfe9f27651a94fbab4ed70cd29682aea-000000003-7838080e26084a27b9fb648a7a2c11c8.seg']
+silent truncated replay [b'a', b'b']

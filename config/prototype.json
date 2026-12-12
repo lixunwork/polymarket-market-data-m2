@@ -6,9 +6,18 @@
   "batch_records": 2000,
   "batch_payload_bytes": 8388608,
   "batch_seconds_soft_target": 1,
-  "maximum_application_message_bytes": 1048576,
+  "maximum_application_message_bytes": 8388608,
   "network_route": "direct_probe_only; no automatic proxy",
   "strict_research_admission": false,
   "condition_capacity": null,
-  "long_run_enabled": false
+  "long_run_enabled": false,
+  "storage_codec": "none",
+  "compression_candidates": [
+    "none",
+    "gzip3",
+    "zstd1",
+    "zstd3",
+    "zstd5"
+  ],
+  "strict_local_replay_default": true
 }
