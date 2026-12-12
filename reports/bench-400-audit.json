@@ -1,0 +1,58 @@
+{
+  "scope": "local bytes; offline or quiescent view only; no strict admission",
+  "active_sessions": 0,
+  "manifest_coverage_of_physical_final_files": {
+    "numerator": 5,
+    "denominator": 5,
+    "unindexed_or_not_committed": 0
+  },
+  "manifest_committed": 5,
+  "missing_committed_files": [],
+  "duplicate_final_and_partial": [],
+  "unindexed_artifacts": [],
+  "unresolved_unindexed_artifacts": [],
+  "quarantined_segments": [],
+  "hash_checks": {
+    "matched": 5,
+    "failed": 0,
+    "unchecked": 0
+  },
+  "verification": [
+    {
+      "filename": "5add83ccb9804fb9a4e9b22272f89540-000000001-5b1fc3eae25c46bfbdbe615d366f9cb0.seg",
+      "ok": true
+    },
+    {
+      "filename": "5add83ccb9804fb9a4e9b22272f89540-000000002-f7758d23f0cc43718dc0b14502893dfc.seg",
+      "ok": true
+    },
+    {
+      "filename": "5add83ccb9804fb9a4e9b22272f89540-000000003-eae262af229146a891b728f6a0fead22.seg",
+      "ok": true
+    },
+    {
+      "filename": "5add83ccb9804fb9a4e9b22272f89540-000000004-f94c0e45f8344243b0961e13a3501e01.seg",
+      "ok": true
+    },
+    {
+      "filename": "5add83ccb9804fb9a4e9b22272f89540-000000005-b96760a6af3647109cf8efe2507701ce.seg",
+      "ok": true
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "5add83ccb9804fb9a4e9b22272f89540",
+      "state": "CLOSED",
+      "recorded_receive_count": 2000,
+      "committed_records_claimed": 2000,
+      "quarantined_records_claimed": 0,
+      "prepared_records_claimed": 0,
+      "known_received_tail_not_indexed": 0,
+      "crash_tail_unknown": false,
+      "upstream_complete_proven": false,
+      "reason": null
+    }
+  ],
+  "issues": [],
+  "strict_admission": false
+}

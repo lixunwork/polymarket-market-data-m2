@@ -1,0 +1,44 @@
+{
+  "provenance": "local sandbox; example repeated plus synthetic shaped payloads; no real market distribution or Sony performance proof",
+  "target_rate": 2000,
+  "target_duration_s": 5,
+  "target_messages": 10000,
+  "actual_send_duration_s": 4.995201530000031,
+  "total_duration_s": 5.0367826849999915,
+  "offered_rate": 2001.9212317946135,
+  "admitted": 10000,
+  "committed": 10000,
+  "byte_mismatches": 0,
+  "message_kinds": {
+    "dictionary_example_repeated": 7500,
+    "synthetic_batch": 1000,
+    "synthetic_trade": 1000,
+    "synthetic_snapshot": 500
+  },
+  "payload_bytes": 13689980,
+  "payload_size_bytes": {
+    "min": 140,
+    "p50": 618,
+    "p95": 3745,
+    "p99": 29741,
+    "max": 29776
+  },
+  "cpu_process_seconds": 0.36457594,
+  "one_core_percent": 7.238270197476281,
+  "maxrss_kib_process": 31948,
+  "segments": 5,
+  "segment_bytes": 18350695,
+  "manifest_issues": [],
+  "recorder": {
+    "received": 10000,
+    "admitted": 10000,
+    "committed": 10000,
+    "queue_highwater_records": 90,
+    "queue_highwater_bytes": 125715,
+    "rejected": 0,
+    "commit_latency_max_ns": 1039625095,
+    "failure": null,
+    "session_id": "e90e86e61e664a50a11579d285538233"
+  },
+  "errors": []
+}

@@ -1,0 +1,14 @@
+{
+  "status": "offline-prototype-not-production",
+  "reserve_bytes": 32212254720,
+  "queue_records": 4096,
+  "queue_payload_bytes": 67108864,
+  "batch_records": 2000,
+  "batch_payload_bytes": 8388608,
+  "batch_seconds_soft_target": 1,
+  "maximum_application_message_bytes": 1048576,
+  "network_route": "direct_probe_only; no automatic proxy",
+  "strict_research_admission": false,
+  "condition_capacity": null,
+  "long_run_enabled": false
+}

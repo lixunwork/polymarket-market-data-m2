@@ -1,0 +1,16 @@
+Current sandbox only, not Sony
+Python 3.13.5
+Linux x86_64
+5
+Filesystem      Size  Used Avail Use% Mounted on
+overlay          32G   33M   30G   1% /
+
+SSH test:
+bash: line 26: ssh: command not found
+SSH exit: 127
+
+Optional probe library in base interpreter:
+16.0
+
+Isolated venv:
+Python 3.13.5

@@ -1,0 +1,2 @@
+# Optional live WS probe only; offline core/tests are stdlib.
+websockets==16.0

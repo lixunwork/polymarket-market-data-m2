@@ -1,0 +1,8 @@
+[project]
+name = "polymarket-market-data-m2"
+version = "0.1.0.dev0"
+requires-python = ">=3.12"
+dependencies = []
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,46 @@
+{
+  "scope": "local bytes; offline or quiescent view only; no strict admission",
+  "active_sessions": 0,
+  "manifest_coverage_of_physical_final_files": {
+    "numerator": 2,
+    "denominator": 2,
+    "unindexed_or_not_committed": 0
+  },
+  "manifest_committed": 2,
+  "missing_committed_files": [],
+  "duplicate_final_and_partial": [],
+  "unindexed_artifacts": [],
+  "unresolved_unindexed_artifacts": [],
+  "quarantined_segments": [],
+  "hash_checks": {
+    "matched": 2,
+    "failed": 0,
+    "unchecked": 0
+  },
+  "verification": [
+    {
+      "filename": "3141322ea7af4fc6bfed5ce7c96d67cc-000000001-ac5720c749344b27a5d9fb74a55691d2.seg",
+      "ok": true
+    },
+    {
+      "filename": "3141322ea7af4fc6bfed5ce7c96d67cc-000000002-6124c2b40c2445cf8b581feedb0a106a.seg",
+      "ok": true
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "3141322ea7af4fc6bfed5ce7c96d67cc",
+      "state": "CLOSED",
+      "recorded_receive_count": 8,
+      "committed_records_claimed": 8,
+      "quarantined_records_claimed": 0,
+      "prepared_records_claimed": 0,
+      "known_received_tail_not_indexed": 0,
+      "crash_tail_unknown": false,
+      "upstream_complete_proven": false,
+      "reason": null
+    }
+  ],
+  "issues": [],
+  "strict_admission": false
+}

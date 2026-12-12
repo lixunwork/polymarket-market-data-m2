@@ -1,0 +1,45 @@
+{
+  "rest": [],
+  "feeds": [
+    {
+      "source": "polymarket",
+      "connection_id": "a777b1222dee45219f2f8bf9d12c64c3",
+      "connected": false,
+      "received_message": false,
+      "reason": "gaierror: [Errno -3] Temporary failure in name resolution"
+    },
+    {
+      "source": "binance_spot",
+      "connection_id": "d678254295ae46e99fea2a9726cbb491",
+      "connected": false,
+      "received_message": false,
+      "reason": "probe deadline before connection established"
+    },
+    {
+      "source": "binance_futures_public",
+      "connection_id": "a7c147717db443c5b9ae3505e57b93a8",
+      "connected": false,
+      "received_message": false,
+      "reason": "probe deadline before connection established"
+    },
+    {
+      "source": "binance_futures_market",
+      "connection_id": "4758387cb55f46c88d8bb02d3ac15456",
+      "connected": false,
+      "received_message": false,
+      "reason": "probe deadline before connection established"
+    }
+  ],
+  "recorder": {
+    "received": 8,
+    "admitted": 8,
+    "committed": 8,
+    "queue_highwater_records": 3,
+    "queue_highwater_bytes": 297,
+    "rejected": 0,
+    "commit_latency_max_ns": 1005642188,
+    "failure": null,
+    "session_id": "3141322ea7af4fc6bfed5ce7c96d67cc"
+  },
+  "settlement_reference": "MISSING: per-market provider and permission not verified"
+}
