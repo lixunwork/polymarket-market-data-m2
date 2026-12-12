@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Execute on the operator workstation. No sudo, credential reads or service changes.
 set -eu
-ssh kk hostname
-ssh -o BatchMode=yes -o ConnectTimeout=8 kk 'bash -s' <<'REMOTE'
+ssh kk-cf hostname
+ssh -o BatchMode=yes -o ConnectTimeout=8 kk-cf 'bash -s' <<'REMOTE'
 set -u
 export LC_ALL=C
 date -u; hostname; uname -sr; lscpu | grep -E '^CPU\(s\):|^Model name:'; free -b; uptime
