@@ -51,11 +51,14 @@ def audit_stopped_trial(export_dir: Path, report_dir: Path, out_dir: Path, *, fu
     raw_audit = audit_raw(export_dir / "raw", full_verify=full_verify)
     hourly_l0 = _hourly_from_manifest(export_dir / "raw")
 
-    # Disconnect & recovery timeline from controls
+    # Disconnect & recovery timeline from controls (list or dict with events)
+    ctrl_events = controls if isinstance(controls, list) else controls.get("events", [])
     disconnect_timeline = [
         ev
-        for ev in controls.get("events", [])
-        if ev.get("kind") in ("connection_open", "disconnect", "rotation_begin", "rotation_decision")
+        for ev in ctrl_events
+        if isinstance(ev, dict)
+        and ev.get("kind", ev.get("stream_type"))
+        in ("connection_open", "disconnect", "rotation_begin", "rotation_decision")
     ]
 
     src_integrity = evaluate_source_integrity(raw_audit, l0, summary, l1.get("rest_checks"))
