@@ -212,6 +212,7 @@ def supervise_trial(
                 l0_final.get("queued", 0) == 0
                 and l0_final.get("queued_bytes", 0) == 0
                 and l1_state.get("backlog", {}).get("queued", 0) == 0
+                and l1_state.get("backlog", {}).get("queued_bytes", 0) == 0
             )
             if not queue_zero:
                 cleanup_failures.append("queue_not_zero_after_stop")
@@ -235,6 +236,26 @@ def supervise_trial(
         signal.signal(signal.SIGTERM, prev_term)
         signal.signal(signal.SIGINT, prev_int)
 
+    all_children_exited = all(
+        p is None or p.poll() is not None for p in (l0, l1, mon, p11_mon)
+    )
+    cleanup_success = not cleanup_failures and all_children_exited
+    trial_completed = stop_reason == "scheduled_duration_reached"
+    trial_success = (
+        trial_completed
+        and cleanup_success
+        and l0_exit == 0
+        and l1_drained
+        and queue_zero
+    )
+    exit_code = exit_code_for_summary(
+        dict(
+            stop_reason=stop_reason,
+            cleanup_success=cleanup_success,
+            trial_completed=trial_completed,
+            trial_success=trial_success,
+        )
+    )
     summary = dict(
         stop_reason=stop_reason,
         l0_exit=l0_exit,
@@ -246,8 +267,12 @@ def supervise_trial(
         l1_drained=l1_drained,
         queue_zero=queue_zero,
         cleanup_failures=cleanup_failures,
+        cleanup_success=cleanup_success,
+        trial_completed=trial_completed,
+        trial_success=trial_success,
+        exit_code=exit_code,
         clean_shutdown=(
-            not cleanup_failures
+            cleanup_success
             and l0_exit == 0
             and l1_drained
             and queue_zero
@@ -255,6 +280,19 @@ def supervise_trial(
     )
     atomic(run_dir / "trial_runner_summary.json", summary)
     return summary
+
+
+def exit_code_for_summary(summary: dict) -> int:
+    """Return process exit code strictly reflecting trial_success and stop_reason."""
+    if summary.get("trial_success"):
+        return 0
+    reason = str(summary.get("stop_reason") or "")
+    if summary.get("cleanup_success"):
+        if reason == "operator_signal_SIGTERM":
+            return 143
+        if reason == "operator_signal_SIGINT":
+            return 130
+    return 1
 
 
 def main():
@@ -267,6 +305,7 @@ def main():
     a.add_argument("--expected-host", default="kk")
     a.add_argument("--expected-commit", required=True)
     a.add_argument("--expected-tree", required=True)
+    a.add_argument("--prior-raw", type=Path, default=None)
     a.add_argument("--li-approval-token", default=None)
     a.add_argument("--dry-run", action="store_true")
     args = a.parse_args()
@@ -279,6 +318,7 @@ def main():
         expected_host=args.expected_host,
         expected_commit=args.expected_commit,
         expected_tree=args.expected_tree,
+        prior_raw_dir=args.prior_raw,
         skip_network=False,
         skip_git_clean=False,
     )
@@ -295,6 +335,10 @@ def main():
         config=str(args.config),
         duration_seconds=args.duration_seconds,
         preflight_passed=pf["PREFLIGHT_PASSED"],
+        executed_checks=pf["executed_checks"],
+        passed_checks=pf["passed_checks"],
+        not_applicable_checks=pf["not_applicable_checks"],
+        prior_raw_checked=pf["prior_raw_checked"],
         critical_failures=pf["critical_failures"],
         launch_gate=gate,
     )
@@ -345,8 +389,9 @@ def main():
         ],
     )
     print(json.dumps(summary, indent=2))
-    if not summary["clean_shutdown"]:
-        raise SystemExit(1)
+    rc = exit_code_for_summary(summary)
+    if rc != 0:
+        raise SystemExit(rc)
 
 
 if __name__ == "__main__":

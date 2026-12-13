@@ -90,8 +90,24 @@ def run_preflight(
     checks = {}
     t_start = time.time_ns()
 
-    def record(name, ok, detail, *, critical=True):
-        checks[name] = dict(ok=bool(ok), critical=bool(critical), detail=detail)
+    def record(name, ok, detail, *, critical=True, executed=True):
+        if not executed:
+            checks[name] = dict(
+                ok=None,
+                status="NOT_APPLICABLE",
+                executed=False,
+                critical=False,
+                detail=detail,
+            )
+        else:
+            ok_b = bool(ok)
+            checks[name] = dict(
+                ok=ok_b,
+                status="PASS" if ok_b else "FAIL",
+                executed=True,
+                critical=bool(critical),
+                detail=detail,
+            )
 
     # 1. Host identity
     host = socket.gethostname()
@@ -278,15 +294,23 @@ def run_preflight(
     if prior_raw_dir is None:
         record(
             "prior_uncommitted_transactions",
-            True,
-            dict(checked=False, note="new isolated run directory"),
+            None,
+            dict(
+                checked=False,
+                note="no --prior-raw directory supplied; not executed and not counted as PASS",
+            ),
             critical=False,
+            executed=False,
         )
         record(
             "manifest_state",
-            True,
-            dict(checked=False, note="new isolated run directory"),
+            None,
+            dict(
+                checked=False,
+                note="no --prior-raw directory supplied; not executed and not counted as PASS",
+            ),
             critical=False,
+            executed=False,
         )
     else:
         mpath = prior_raw_dir / "manifest.sqlite"
@@ -311,14 +335,38 @@ def run_preflight(
                 dict(open_sessions=open_sess, prepared_segments=prep_segs),
             )
             aud = audit_raw(prior_raw_dir, full_verify=False)
+            cov = aud.get("manifest_coverage_of_physical_final_files", {})
+            missing_committed = aud.get("missing_committed_files", [])
+            unresolved_unindexed = aud.get("unresolved_unindexed_artifacts", [])
+            dup_final_partial = aud.get("duplicate_final_and_partial", [])
+            quarantined = aud.get("quarantined_segments", [])
+            active_sessions = int(aud.get("active_sessions", 0) or 0)
+            structural_ok = (
+                not aud.get("issues")
+                and aud.get("hash_checks", {}).get("failed", 0) == 0
+                and not missing_committed
+                and not unresolved_unindexed
+                and not dup_final_partial
+                and not quarantined
+                and cov.get("unindexed_or_not_committed", 0) == 0
+                and cov.get("numerator") == cov.get("denominator")
+                and active_sessions == 0
+            )
             record(
                 "manifest_state",
-                not aud["issues"] and aud["hash_checks"]["failed"] == 0,
+                structural_ok,
                 dict(
                     verification_scope="structural_only_no_full_segment_sha256",
-                    issues=len(aud["issues"]),
-                    manifest_committed=aud["manifest_committed"],
-                    hash_checks=aud["hash_checks"],
+                    sha256_note="full_verify=False; all committed segment SHA256 hashes remain unchecked (structural check only)",
+                    issues=len(aud.get("issues", [])),
+                    manifest_committed=aud.get("manifest_committed", 0),
+                    active_sessions=active_sessions,
+                    missing_committed_files=missing_committed,
+                    unresolved_unindexed_artifacts=unresolved_unindexed,
+                    duplicate_final_and_partial=dup_final_partial,
+                    quarantined_segments=quarantined,
+                    manifest_coverage_of_physical_final_files=cov,
+                    hash_checks=aud.get("hash_checks", {}),
                 ),
             )
 
@@ -400,10 +448,17 @@ def run_preflight(
     )
 
     critical_failures = sorted(
-        k for k, v in checks.items() if v["critical"] and not v["ok"]
+        k for k, v in checks.items() if v["executed"] and v["critical"] and not v["ok"]
     )
     warnings = sorted(
-        k for k, v in checks.items() if not v["critical"] and not v["ok"]
+        k for k, v in checks.items() if v["executed"] and not v["critical"] and not v["ok"]
+    )
+    not_applicable_checks = sorted(
+        k for k, v in checks.items() if not v["executed"]
+    )
+    executed_checks = sum(1 for v in checks.values() if v["executed"])
+    passed_checks = sum(
+        1 for v in checks.values() if v["executed"] and v["ok"] is True
     )
     return dict(
         utc_ns=t_start,
@@ -411,7 +466,10 @@ def run_preflight(
         critical_failures=critical_failures,
         warnings=warnings,
         total_checks=len(checks),
-        passed_checks=sum(1 for v in checks.values() if v["ok"]),
+        executed_checks=executed_checks,
+        passed_checks=passed_checks,
+        not_applicable_checks=not_applicable_checks,
+        prior_raw_checked=prior_raw_dir is not None,
         checks=checks,
         authorized_to_launch=False,
         note="Preflight pass alone NEVER authorizes launch; explicit Li approval required.",

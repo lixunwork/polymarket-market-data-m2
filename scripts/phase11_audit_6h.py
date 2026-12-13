@@ -72,20 +72,43 @@ def audit_stopped_trial(export_dir: Path, report_dir: Path, out_dir: Path, *, fu
     # Explicit separated integrity checks (never rely on assessment replay=true alone)
     l0_session = l0.get("session")
     l1_session = l1.get("session")
-    manifest_sessions = [s.get("session_id") for s in raw_audit.get("sessions", [])]
-    assessment_sessions = sorted({s.get("session") for s in logs if s.get("session")})
-    session_id_match = (
+    l0_phase_stopped = l0.get("phase") == "stopped"
+    l0_failure_empty = not l0.get("failure")
+
+    manifest_sessions_all = list(raw_audit.get("sessions", []))
+    matching_manifest_sessions = [
+        s for s in manifest_sessions_all if s.get("session_id") == l0_session
+    ]
+    manifest_session_closed = (
         bool(l0_session)
-        and l0_session == l1_session
-        and (not manifest_sessions or manifest_sessions == [l0_session])
+        and bool(matching_manifest_sessions)
+        and all(s.get("state") == "CLOSED" for s in matching_manifest_sessions)
+        and all(s.get("state") == "CLOSED" for s in manifest_sessions_all)
+        and raw_audit.get("active_sessions", 0) == 0
     )
+
+    assessment_sessions = sorted(
+        {
+            s
+            for s in (
+                [assessment.get("session")]
+                + [h.get("session") for h in logs if isinstance(h, dict)]
+            )
+            if s
+        }
+    )
+    session_id_match = bool(l0_session) and l0_session == l1_session
     assessment_session_match = (
-        not assessment_sessions or assessment_sessions == [l0_session]
+        bool(l0_session)
+        and bool(assessment_sessions)
+        and assessment_sessions == [l0_session]
     )
-    cursor_match = (
-        l0["stats"]["committed"] == l1.get("seq")
-        and l0["stats"]["received"] == l0["stats"]["committed"]
+
+    l0_received_eq_committed = (
+        l0["stats"]["received"] == l0["stats"]["committed"]
     )
+    l0_committed_eq_l1_processed = l0["stats"]["committed"] == l1.get("seq")
+    cursor_match = l0_received_eq_committed and l0_committed_eq_l1_processed
     queue_zero = (
         l0.get("queued", 0) == 0
         and l0.get("queued_bytes", 0) == 0
@@ -93,37 +116,107 @@ def audit_stopped_trial(export_dir: Path, report_dir: Path, out_dir: Path, *, fu
         and l1.get("backlog", {}).get("queued_bytes", 0) == 0
     )
     l0_l1_stop_consistency = dict(
-        passed=session_id_match and assessment_session_match and cursor_match and queue_zero,
+        passed=(
+            l0_phase_stopped
+            and l0_failure_empty
+            and session_id_match
+            and manifest_session_closed
+            and assessment_session_match
+            and cursor_match
+            and queue_zero
+        ),
+        l0_phase_stopped=l0_phase_stopped,
+        l0_failure_empty=l0_failure_empty,
         session_id_match=session_id_match,
+        manifest_session_closed=manifest_session_closed,
         assessment_session_match=assessment_session_match,
+        assessment_sessions=assessment_sessions,
+        l0_received_eq_committed=l0_received_eq_committed,
+        l0_committed_eq_l1_processed=l0_committed_eq_l1_processed,
         cursor_match=cursor_match,
         queue_zero=queue_zero,
+        l0_phase=l0.get("phase"),
+        l0_failure=l0.get("failure"),
         l0_session=l0_session,
         l1_session=l1_session,
+        l0_received=l0["stats"]["received"],
         l0_committed=l0["stats"]["committed"],
         l1_processed=l1.get("seq"),
+        l0_queued=l0.get("queued", 0),
+        l0_queued_bytes=l0.get("queued_bytes", 0),
+        l1_queued=l1.get("backlog", {}).get("queued", 0),
+        l1_queued_bytes=l1.get("backlog", {}).get("queued_bytes", 0),
     )
 
     hc = raw_audit["hash_checks"]
+    cov = raw_audit.get("manifest_coverage_of_physical_final_files", {})
     seg_sha_passed = (
         not raw_audit["issues"]
+        and not raw_audit.get("missing_committed_files")
+        and not raw_audit.get("unresolved_unindexed_artifacts")
+        and not raw_audit.get("duplicate_final_and_partial")
+        and not raw_audit.get("quarantined_segments")
+        and cov.get("unindexed_or_not_committed", 0) == 0
         and hc.get("failed", 0) == 0
         and hc.get("unchecked", 0) == 0
         and hc.get("matched", 0) == raw_audit["manifest_committed"]
     )
+    local_persistence_passed = bool(src_integrity["local_persistence_integrity"]["passed"])
     replay_verified = bool(assessment["gates"]["checks"].get("replay")) and assessment_session_match
-    audit_complete = l0_l1_stop_consistency["passed"] and seg_sha_passed
+
+    audit_checks = dict(
+        local_persistence_integrity_passed=local_persistence_passed,
+        segment_sha256_integrity_passed=seg_sha_passed,
+        online_offline_replay_verified=replay_verified,
+        assessment_session_match=assessment_session_match,
+        l0_phase_stopped=l0_phase_stopped,
+        l0_failure_empty=l0_failure_empty,
+        l0_l1_session_id_match=session_id_match,
+        manifest_session_closed=manifest_session_closed,
+        l0_received_eq_committed=l0_received_eq_committed,
+        l0_committed_eq_l1_processed=l0_committed_eq_l1_processed,
+        queues_and_bytes_zero=queue_zero,
+    )
+    audit_incomplete_reasons = sorted(k for k, v in audit_checks.items() if not v)
+    audit_complete = not audit_incomplete_reasons
     audit_status = (
         "COMPLETE"
         if audit_complete
-        else ("INCOMPLETE_L1_NOT_CAUGHT_UP" if not cursor_match else "INCOMPLETE_INTEGRITY_MISMATCH")
+        else (
+            "INCOMPLETE_L1_NOT_CAUGHT_UP"
+            if not l0_committed_eq_l1_processed
+            else "INCOMPLETE:" + ",".join(audit_incomplete_reasons)
+        )
     )
     eng_ready = bool(assessment["gates"]["ENGINEERING_TRIAL_READY"]) and audit_complete
+
+    # Strict research gate: independently constrained by all research gates
+    # (never allow an old assessment green flag to override independent blockers).
+    no_c_grade = int(summary.get("grades", {}).get("C", 0) or 0) == 0
+    core16_threshold_defined = core16.get("RESEARCH_COVERAGE_THRESHOLD_STATUS") == "DEFINED"
+    core16_passed = bool(core16_threshold_defined and core16.get("RESEARCH_COVERAGE_PASSED"))
+    strict_checks = dict(
+        audit_complete=audit_complete,
+        assessment_strict_ready=bool(assessment["gates"].get("STRICT_RESEARCH_READY")),
+        local_persistence_integrity=local_persistence_passed,
+        upstream_source_integrity=bool(src_integrity["upstream_source_integrity"]["passed"]),
+        full_depth_passed=bool(full_depth.get("FULL_DEPTH_PASSED")),
+        alerts_clear=bool(alert_sem.get("all_alerts_clear")),
+        data_quality_no_C=no_c_grade,
+        core16_threshold_passed=core16_passed,
+    )
+    strict_ready = all(strict_checks.values())
+    combined_blockers = sorted(
+        set(assessment["gates"].get("research_blockers", []))
+        | {f"independent:{k}" for k, v in strict_checks.items() if not v}
+    )
 
     result = dict(
         session=l0_session,
         audit_complete=audit_complete,
         audit_status=audit_status,
+        audit_checks=audit_checks,
+        audit_incomplete_reasons=audit_incomplete_reasons,
         hourly_persistence=hourly_l0,
         totals=dict(
             l0_received=l0["stats"]["received"],
@@ -145,9 +238,10 @@ def audit_stopped_trial(export_dir: Path, report_dir: Path, out_dir: Path, *, fu
         full_depth_evaluation=full_depth,
         alert_semantics=alert_sem,
         offline_replay_verified=replay_verified,
+        strict_research_checks=strict_checks,
         ENGINEERING_TRIAL_READY=eng_ready,
-        STRICT_RESEARCH_READY=False if not audit_complete else assessment["gates"]["STRICT_RESEARCH_READY"],
-        research_blockers=assessment["gates"]["research_blockers"],
+        STRICT_RESEARCH_READY=strict_ready,
+        research_blockers=combined_blockers,
         authorized=False,
     )
     atomic(out_dir / "six_hour_audit.json", result)
