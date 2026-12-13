@@ -304,7 +304,7 @@ class Phase11(unittest.TestCase):
                     p.write_text(json.dumps(dict(
                         utc_ns=time.time_ns(), session="s_sig", phase=phase, failure=None,
                         selected=8, planned_tokens=16, queued=0, queued_bytes=0,
-                        stats=dict(received=comm, committed=comm, rejected=0),
+                        stats=dict(received=comm, committed=comm, ws_messages=comm, rejected=0),
                     )))
                 wr("running", 10)
                 while not stop:
@@ -418,9 +418,9 @@ class Phase11(unittest.TestCase):
                 p = Path({str(run_dir / 'l0.json')!r})
                 stop = False
                 signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 while not stop: time.sleep(0.05)
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 """,
             )
             l1_cmd = _write_stub(
@@ -470,9 +470,9 @@ class Phase11(unittest.TestCase):
                 p = Path({str(run_dir / 'l0.json')!r})
                 stop = False
                 signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 while not stop: time.sleep(0.05)
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 """,
             )
             l1_cmd = _write_stub(
@@ -961,9 +961,9 @@ class Phase11(unittest.TestCase):
                 p = Path({str(run_dir / 'l0.json')!r})
                 stop = False
                 signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 while not stop: time.sleep(0.05)
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 """,
             )
             l1_cmd = _write_stub(
@@ -1059,7 +1059,7 @@ class Phase11(unittest.TestCase):
                 import json, sys, time
                 from pathlib import Path
                 p = Path({str(run_dir / 'l0.json')!r})
-                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure="crash", queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=5, committed=5, ws_messages=5))))
                 time.sleep(0.2)
                 sys.exit(1)
                 """,
@@ -1119,6 +1119,317 @@ class Phase11(unittest.TestCase):
             self.assertEqual(s["stop_reason"], "disk_warning_threshold_36gib_reached")
             self.assertTrue(s["cleanup_success"])
             self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+    def test_staged_startup_lifecycle_all_scenarios(self):
+        """Verify 5-stage startup state machine: slow init, stale health, crashes, WS failure, timeouts, and real faults."""
+
+        def _base_p11(w: Path):
+            return _write_stub(
+                w / "p11.py",
+                "import signal, time\ns = False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n",
+            )
+
+        # 1 + 2 + 3 + 7: Slow market selection + slow first WS frame + delayed L1 + stale health.json -> transitions cleanly to RUNNING!
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0_slow.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                def wr(phase, sel, tok, ws, comm):
+                    p.write_text(json.dumps(dict(
+                        utc_ns=time.time_ns(), session="s_init", phase=phase, failure=None,
+                        selected=sel, planned_tokens=tok, queued=0, queued_bytes=0,
+                        stats=dict(received=comm, committed=comm, ws_messages=ws, rejected=0),
+                    )))
+                # Phase A: initial boot with empty market selection (reproduces real 23:57:37.15 state)
+                wr("running", 0, 0, 0, 1)
+                time.sleep(0.25)
+                # Phase B: market selected (8 markets, 16 tokens), still waiting for first WS frame
+                wr("running", 8, 16, 0, 14)
+                time.sleep(0.25)
+                # Phase C: first WS frame arrives!
+                wr("running", 8, 16, 5, 25)
+                while not stop:
+                    wr("running", 8, 16, 5, 25)
+                    time.sleep(0.05)
+                wr("stopped", 8, 16, 5, 25)
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1_slow.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                # Delayed L1 startup (no l1.json for first 0.55s)
+                time.sleep(0.55)
+                while not stop:
+                    p.write_text(json.dumps(dict(
+                        utc_ns=time.time_ns(), session="s_init", seq=25,
+                        backlog=dict(queued=0, queued_bytes=0),
+                    )))
+                    time.sleep(0.05)
+                """,
+            )
+            mon_cmd = _write_stub(
+                w / "mon_stale_then_fresh.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                hp = Path({str(run_dir / 'health.json')!r})
+                l1p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                # Emit exact real-world t=0 startup alerts first
+                hp.write_text(json.dumps(dict(
+                    utc_ns=time.time_ns(),
+                    alerts=["l1 heartbeat missing or corrupt", "empty market selection"],
+                    operational_alerts=["l1 heartbeat missing or corrupt", "empty market selection", "session or progress unverified"],
+                )))
+                while not stop:
+                    if l1p.exists():
+                        hp.write_text(json.dumps(dict(
+                            utc_ns=time.time_ns(), alerts=[], operational_alerts=[],
+                        )))
+                    time.sleep(0.05)
+                """,
+            )
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=1.1,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=_base_p11(w),
+                market_init_timeout=3.0,
+                feed_init_timeout=3.0,
+                l1_init_timeout=3.0,
+                poll_interval=0.1,
+                final_monitor_wait=0.2,
+            )
+            stage_names = [x["stage"] for x in s["startup_stages"]]
+            self.assertEqual(
+                stage_names,
+                [
+                    "PROCESS_STARTING",
+                    "MARKET_INITIALIZING",
+                    "FEED_INITIALIZING",
+                    "L1_INITIALIZING",
+                    "RUNNING",
+                ],
+            )
+            self.assertTrue(s["reached_running"])
+            self.assertGreater(s["total_startup_wait_s"], 0.4)
+            self.assertIn("empty market selection", s["startup_raw_alerts_observed"])
+            self.assertIn("l1 heartbeat missing or corrupt", s["startup_raw_alerts_observed"])
+            self.assertTrue(s["trial_completed"])
+            self.assertTrue(s["trial_success"], s)
+            self.assertEqual(s["exit_code"], 0)
+
+        # 4. Real L1 crash during initialization MUST stop immediately (never wait for timeout!)
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=0, planned_tokens=0, queued=0, queued_bytes=0, stats=dict(received=1, committed=1, ws_messages=0))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=0, planned_tokens=0, queued=0, queued_bytes=0, stats=dict(received=1, committed=1, ws_messages=0))))
+                """,
+            )
+            l1_crash = _write_stub(w / "l1_crash.py", "import sys, time\ntime.sleep(0.1)\nsys.exit(1)\n")
+            mon_cmd = _write_stub(w / "mon.py", "import signal, time\ns=False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=10,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_crash,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=_base_p11(w),
+                market_init_timeout=10.0,
+                poll_interval=0.1,
+                final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "l1_exited_early_rc_1")
+            self.assertFalse(s["reached_running"])
+            self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 5. WS connection failure (ws_messages stays 0) -> MUST fail closed on FEED_INITIALIZING timeout!
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0_nows.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=14, committed=14, ws_messages=0))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=8, planned_tokens=16, queued=0, queued_bytes=0, stats=dict(received=14, committed=14, ws_messages=0))))
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=14, backlog=dict(queued=0, queued_bytes=0))))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            mon_cmd = _write_stub(w / "mon.py", "import signal, time\ns=False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=10,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=_base_p11(w),
+                feed_init_timeout=0.4,
+                poll_interval=0.1,
+                final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "startup_timeout_FEED_INITIALIZING")
+            self.assertEqual(s["final_stage"], "FEED_INITIALIZING")
+            self.assertFalse(s["reached_running"])
+            self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 6. Market selection timeout -> MUST fail closed!
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0_nomkt.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=0, planned_tokens=0, queued=0, queued_bytes=0, stats=dict(received=1, committed=1, ws_messages=0))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=0, planned_tokens=0, queued=0, queued_bytes=0, stats=dict(received=1, committed=1, ws_messages=0))))
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=1, backlog=dict(queued=0, queued_bytes=0))))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            mon_cmd = _write_stub(w / "mon.py", "import signal, time\ns=False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=10,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=_base_p11(w),
+                market_init_timeout=0.4,
+                poll_interval=0.1,
+                final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "startup_timeout_MARKET_INITIALIZING")
+            self.assertFalse(s["reached_running"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 8. Real non-transient operational fault (endpoint blocked) during startup MUST stop immediately!
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0_blk.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, selected=0, planned_tokens=0, queued=0, queued_bytes=0, stats=dict(received=1, committed=1, ws_messages=0))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, selected=0, planned_tokens=0, queued=0, queued_bytes=0, stats=dict(received=1, committed=1, ws_messages=0))))
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=1, backlog=dict(queued=0, queued_bytes=0))))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            mon_cmd = _write_stub(
+                w / "mon_blk.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                hp = Path({str(run_dir / 'health.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                hp.write_text(json.dumps(dict(utc_ns=time.time_ns(), alerts=["empty market selection", "endpoint blocked"], operational_alerts=["empty market selection", "endpoint blocked"])))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=10,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=_base_p11(w),
+                market_init_timeout=10.0,
+                poll_interval=0.1,
+                final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "operational_fault:endpoint blocked")
+            self.assertFalse(s["reached_running"])
             self.assertFalse(s["trial_success"])
             self.assertEqual(s["exit_code"], 1)
 
