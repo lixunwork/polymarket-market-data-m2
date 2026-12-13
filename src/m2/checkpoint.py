@@ -14,9 +14,17 @@ VERSION = 4
 def encode(x):
     if isinstance(x, Book):
         # Price and size are already validated exact Decimals. Preserve order and scale.
-        attrs = {k:v for k,v in vars(x).items() if k not in ("bids","asks")}
-        return ["book2", [encode(attrs), *[[[str(k),str(q)] for k,q in side.items()]
-                                          for side in (x.bids, x.asks)]]]
+        attrs = {k: v for k, v in vars(x).items() if k not in ("bids", "asks")}
+        return [
+            "book2",
+            [
+                encode(attrs),
+                *[
+                    [[str(k), str(q)] for k, q in side.items()]
+                    for side in (x.bids, x.asks)
+                ],
+            ],
+        ]
     if isinstance(x, dict):
         return ["map", [[encode(k), encode(v)] for k, v in x.items()]]
     if isinstance(x, bytes):
@@ -35,9 +43,11 @@ def decode(x):
         return x
     tag, val = x
     if tag == "book2":
-        a,b,c = val
+        a, b, c = val
+
         def ladder(items):
-            return {Decimal(k): Decimal(q) for k,q in items}
+            return {Decimal(k): Decimal(q) for k, q in items}
+
         return Book(**decode(a), bids=ladder(b), asks=ladder(c))
     if tag == "book":
         return Book(**decode(val))
@@ -56,7 +66,7 @@ def fields(p):
             p,
             "session boot seq last offset focus members confirmed checks example requests waiting",
         ),
-        "trust":(p.trust,"live totals"),
+        "trust": (p.trust, "live totals"),
         "stats": (p.stats, "series"),
         "intervals": (p.gate, "live"),
         "poly": (

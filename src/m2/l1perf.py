@@ -34,11 +34,11 @@ def prepare(path, row):
     ):
         raise ValueError("segment codec")
     stats["decompress_ns"] += clock() - t
-    return data,stats
+    return data, stats
 
 
 def records(path, row, stats, ready=None):
-    data, timings = ready.result() if ready else prepare(path,row)
+    data, timings = ready.result() if ready else prepare(path, row)
     stats.update(timings)
     n = 0
     t = clock()

@@ -131,7 +131,11 @@ class Runtime:
                 # Never tear down a healthy group for a single leg.
                 wanted = set(spec[2]["assets_ids"])
                 bad = wanted.intersection(self.damage.get(conn, ()))
-                self.reset_at = {k: t for k, t in self.reset_at.items() if now - t < (5 if self.cfg.get("repair_two_sided") else 12)}
+                self.reset_at = {
+                    k: t
+                    for k, t in self.reset_at.items()
+                    if now - t < (5 if self.cfg.get("repair_two_sided") else 12)
+                }
                 ids = {t for t in bad if t not in self.reset_at}
                 if ids:
                     self.refresh.discard(conn)
@@ -387,12 +391,24 @@ class Runtime:
                 self.record("membership", change)
         self.members = new
         self.selection = result
-        if (not result["missing_core"] and result.get("fetch_complete_within_limit") is True
-              and new and all(m["close_ns"]>time.time_ns() for m in new.values())):
-            for msg in sorted(self.active_errors.intersection({
-                "discovery incomplete","core shard missing, retaining previous plan",
-                "incomplete discovery, no silent removal of existing group"})):
-                self.record("alert_resolved",dict(message=msg,plan=result["plan"]["plan_id"]))
+        if (
+            not result["missing_core"]
+            and result.get("fetch_complete_within_limit") is True
+            and new
+            and all(m["close_ns"] > time.time_ns() for m in new.values())
+        ):
+            for msg in sorted(
+                self.active_errors.intersection(
+                    {
+                        "discovery incomplete",
+                        "core shard missing, retaining previous plan",
+                        "incomplete discovery, no silent removal of existing group",
+                    }
+                )
+            ):
+                self.record(
+                    "alert_resolved", dict(message=msg, plan=result["plan"]["plan_id"])
+                )
                 self.active_errors.remove(msg)
         self.watch = result["scouts"]
         self.scout.prune(self.watch)

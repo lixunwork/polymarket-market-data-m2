@@ -166,7 +166,7 @@ class Processor:
         self.checks = []
         self.example = {}
         self.requests = set()
-        self.repair_clock=0
+        self.repair_clock = 0
         self.waiting = {}
         self.boot = None
 
@@ -255,9 +255,12 @@ class Processor:
             return []
         try:
             events = self.poly.events
-            if events is None or any(isinstance(e,dict) and e.get("event_type") in
-                                     ("last_trade_price","tick_size_change","market_resolved")
-                                     for e in events):
+            if events is None or any(
+                isinstance(e, dict)
+                and e.get("event_type")
+                in ("last_trade_price", "tick_size_change", "market_resolved")
+                for e in events
+            ):
                 data = json.loads(p)
                 events = data if isinstance(data, list) else [data]
             times = []
@@ -383,7 +386,11 @@ class Processor:
             return []
 
     def apply(self, h, p, row):
-        request = json.loads(p) if h["stream_type"] in ("subscription_attempt","unsubscribe_attempt") else None
+        request = (
+            json.loads(p)
+            if h["stream_type"] in ("subscription_attempt", "unsubscribe_attempt")
+            else None
+        )
         start = time.monotonic_ns()
         source, kind, conn = h["source"], h["stream_type"], h["connection_id"]
         now = h["recv_mono_ns"]
@@ -471,10 +478,10 @@ class Processor:
                 self.trust.cut("local frame sequence gap", source, conn)
         tick = clock()
         ok = self.poly.apply(h, p, request)
-        elapsed = clock()-tick
+        elapsed = clock() - tick
         self.perf["decode_book_ns"] += elapsed
         self.perf["ws_parse_ns"] += self.poly.parse_ns
-        self.perf["apply_check_ns"] += elapsed-self.poly.parse_ns
+        self.perf["apply_check_ns"] += elapsed - self.poly.parse_ns
         for conflict in self.poly.conflicts:
             self.trust.quarantine(h, conflict)
         if self.poly.last_check:
@@ -508,7 +515,7 @@ class Processor:
                 self.waiting[conn][1].difference_update(removed)
         if source == "polymarket" and kind == "disconnect":
             self.waiting.pop(conn, None)
-        self.repair_clock=now
+        self.repair_clock = now
         for key, (since, pending) in self.waiting.items():
             if pending and now - since > 15_000_000_000:
                 self.requests.add(key)
@@ -668,31 +675,50 @@ class Processor:
             )
         self.count["records"] += 1
 
-    def segment(self, root, row, ready=None):
-        if row["status"] != "COMMITTED":
-            raise ValueError("noncommitted segment")
-        path = _segment_path(root / "segments", row["filename"])
+    def commit_batch(self, root, batch, prefetch):
+        """One atomic restart cursor. Per-segment timing and trust rows stay separate."""
         self.perf.clear()
         start = clock()
+        ready = None
         with self.db:
-            for h, p in l1perf.records(path, row, self.perf, ready):
-                self.apply(h, p, row)
+            for i, row in enumerate(batch):
+                if row["status"] != "COMMITTED":
+                    raise ValueError("noncommitted segment")
+                path = _segment_path(root / "segments", row["filename"])
+                future = None
+                if i + 1 < len(batch):
+                    nxt = batch[i + 1]
+                    future = prefetch.submit(
+                        l1perf.prepare,
+                        _segment_path(root / "segments", nxt["filename"]),
+                        nxt,
+                    )
+                for h, payload in l1perf.records(path, row, self.perf, ready):
+                    self.apply(h, payload, row)
+                ready = future
+                tick = clock()
+                self.trust.flush(row)
+                timing.save(self, row)
+                self.db.execute(
+                    "INSERT INTO done VALUES(?,?,?,?)",
+                    (
+                        row["segment_id"],
+                        row["sha256"],
+                        row["session_id"],
+                        row["last_seq"],
+                    ),
+                )
+                self.perf["trust_timing_ns"] += clock() - tick
             tick = clock()
-            self.trust.flush(row)
-            timing.save(self, row)
-            t = clock()
-            self.perf["trust_timing_ns"] = t-tick
-            checkpoint.save(self, row)
-            self.perf["restart_ns"] = clock()-t
-            self.db.execute(
-                "INSERT OR IGNORE INTO done VALUES(?,?,?,?)",
-                (row["segment_id"], row["sha256"], row["session_id"], row["last_seq"]),
+            checkpoint.save(self, batch[-1])
+            self.perf["restart_ns"] = clock() - tick
+            self.perf["flush_checkpoint_ns"] = (
+                self.perf["trust_timing_ns"] + self.perf["restart_ns"]
             )
-
-            self.perf["flush_checkpoint_ns"] = clock() - tick
             tick = clock()
         self.perf["commit_ns"] = clock() - tick
         self.perf["total_ns"] = clock() - start
+        self.perf["segments_in_commit"] = len(batch)
 
     def report(self):
         c = self.count
@@ -742,26 +768,61 @@ class Processor:
 def repair_hints(p):
     """Target only damaged active tokens. Never reset a pending fresh request early."""
     result = {}
-    for (session,conn),assets in p.poly.subscriptions.items():
-        if session!=p.session:
+    for (session, conn), assets in p.poly.subscriptions.items():
+        if session != p.session:
             continue
-        since,pending=p.waiting.get(conn,(None,set()))
-        ids=set()
+        since, pending = p.waiting.get(conn, (None, set()))
+        ids = set()
         for t in assets:
             if t in pending:
-                if p.last is not None and conn in p.requests and since is not None and p.repair_clock-since>15_000_000_000:
+                if (
+                    p.last is not None
+                    and conn in p.requests
+                    and since is not None
+                    and p.repair_clock - since > 15_000_000_000
+                ):
                     ids.add(t)
                 continue
-            b=p.poly.books.get(t)
-            if not b or b.connection!=(session,conn):
+            b = p.poly.books.get(t)
+            if not b or b.connection != (session, conn):
                 continue
-            r=p.trust.live.get(("polymarket",conn,t))
-            if b.state=="POLLUTED" or (b.state=="SYNCING" and b.bids and b.asks and r
-                    and r[9]=="C" and r[10]=="fresh snapshot required"):
+            r = p.trust.live.get(("polymarket", conn, t))
+            if b.state == "POLLUTED" or (
+                b.state == "SYNCING"
+                and b.bids
+                and b.asks
+                and r
+                and r[9] == "C"
+                and r[10] == "fresh snapshot required"
+            ):
                 ids.add(t)
         if ids:
-            result[conn]=sorted(ids)
+            result[conn] = sorted(ids)
     return result
+
+
+def batches(rows):
+    # Never wait to fill a batch. Bound crash rollback and SQLite lock duration.
+    group = []
+    n = size = 0
+    for r in rows:
+        logical = r["logical_bytes"] or r["size_bytes"]
+        if group and (
+            len(group) >= 4
+            or group[0]["session_id"] != r["session_id"]
+            or n + r["count"] > 2000
+            or size + logical > 8 * 1024**2
+            or r["status"] != "COMMITTED"
+            or group[-1]["status"] != "COMMITTED"
+        ):
+            yield group
+            group = []
+            n = size = 0
+        group.append(r)
+        n += r["count"]
+        size += logical
+    if group:
+        yield group
 
 
 def process(raw, out, follow=False, stop=lambda: False, compact=False):
@@ -801,26 +862,20 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                     "SELECT rowid,* FROM segments WHERE rowid>? ORDER BY rowid LIMIT ?",
                     (last, 4 if follow else 32),
                 ).fetchall()
-            ready = None
-            for i,row in enumerate(rows):
+            for group in batches(rows):
+                row = group[-1]
                 if row["status"] == "PREPARED" and follow:
                     time.sleep(0.1)
                     break
                 if shutil.disk_usage(out).free < 30 * 1024**3 + 64 * 1024**2:
                     raise OSError("L1 disk safety reserve")
-                # Parallel read/hash/decompression of at most one future immutable
-                # segment. No writes, ledger state or mutable markets leave owner.
-                future = None
-                if i+1<len(rows) and rows[i+1]["status"]=="COMMITTED":
-                    nxt = rows[i+1]
-                    future = prefetch.submit(l1perf.prepare,
-                        _segment_path(raw/"segments",nxt["filename"]), nxt)
-                p.segment(raw, row, ready)
-                ready = future
+                p.commit_batch(raw, group, prefetch)
                 last = row["rowid"]
                 if follow or (out / ".profile").exists():
                     with contextlib.closing(manifest_read(raw)) as snapshot:
-                        p.backlog = l1perf.sample(p, row, out, snapshot)
+                        sample = dict(row)
+                        sample["count"] = sum(x["count"] for x in group)
+                        p.backlog = l1perf.sample(p, sample, out, snapshot)
                 if stop():
                     break
             report = p.report()
@@ -833,7 +888,7 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 last_daily = time.monotonic()
             if follow:
                 # An organically restored snapshot cancels stale refresh requests.
-                repairs=repair_hints(p)
+                repairs = repair_hints(p)
                 p.requests.intersection_update(repairs)
                 planned = {t for m in p.members.values() for t in m["outcomes"]}
                 acknowledged = {
