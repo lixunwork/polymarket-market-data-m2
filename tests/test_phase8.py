@@ -178,3 +178,37 @@ class Phase8(unittest.TestCase):
         result = self.f.build()
         self.assertEqual(result["grades"]["polymarket.B"], 656)
         self.assertEqual(result["counts"], self.f.build()["counts"])
+
+    def test_monitor_awaits_replay_even_on_clean_live_state(self):
+        d = self.f.root
+        t = time.time_ns()
+        atomic(
+            d / "l0.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                stats={"committed": 150},
+                selected=8,
+                planned_tokens=16,
+                phase="running",
+            ),
+        )
+        self.f.out.mkdir()
+        ok = dict(numerator=150, denominator=150)
+        atomic(
+            self.f.out / "l1.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                planned_tokens=16,
+                seq=150,
+                strict_events=ok,
+                quote_checks=ok,
+                rest_checks=ok,
+            ),
+        )
+        r = check(d, t)
+        self.assertEqual(r["evaluation"], "awaiting_stopped_audit")
+        self.assertFalse(r["ENGINEERING_TRIAL_READY"])
+        self.assertFalse(r["STRICT_RESEARCH_READY"])
+        self.assertFalse(r["strict_release"])

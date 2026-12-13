@@ -7,6 +7,13 @@ import shutil
 import sys
 from pathlib import Path
 from .service import log_to, atomic
+from .readiness import decide
+
+
+def release_status(checks, strict):
+    """Post-stop evidence only. Operational health never substitutes for admission."""
+    gates = decide(checks, strict)
+    return dict(gates, strict_release=gates["STRICT_RESEARCH_READY"])
 
 
 def check(root, now):
@@ -88,11 +95,19 @@ def check(root, now):
     operational = [x for x in alerts if x not in quality]
     if not a.get("session") or not b.get("session") or not b.get("seq"):
         operational.append("session or progress unverified")
+    # All-run history, boot identities and capacity are unavailable live.
+    # Do not let one green heartbeat imply research authorization.
+    pending = release_status(
+        {"monitor": not operational}, {"all_alerts_clear": not alerts}
+    )
     return dict(
         utc_ns=now,
         alerts=alerts,
         ok=not alerts,
-        strict_release=False,
+        strict_release=pending["strict_release"],
+        ENGINEERING_TRIAL_READY=pending["ENGINEERING_TRIAL_READY"],
+        STRICT_RESEARCH_READY=pending["STRICT_RESEARCH_READY"],
+        evaluation="awaiting_stopped_audit",
         scope="heartbeat_only",
         operational_alerts=operational,
         data_alerts=[x for x in alerts if x in quality],

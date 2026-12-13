@@ -4,13 +4,13 @@ import argparse, collections, json, sqlite3, tempfile, shutil
 from contextlib import closing
 from pathlib import Path
 from m2.focus import report, load
-from m2.readiness import coverage, budget, decide, GiB
+from m2.readiness import coverage, budget, GiB
+from m2.monitor import release_status
 from m2.service import atomic
 from verify_phase7 import check_windows
 from verify_phase6 import process, online
 from phase6_review import build
 from p7_measure import profile, capacity, online as latency, markets, percent
-from verify_delivery import require
 
 
 def evaluate(src, dest, guard, tests):
@@ -151,7 +151,7 @@ def assess(src, dest, summary, groups, guard, tests):
         all_alerts_clear=bool(logs and logs[-1]["ok"]),
     )
     result = dict(
-        gates=decide(checks, strict),
+        gates=release_status(checks, strict),
         coverage=selected,
         budget=disk,
         compression=compress,

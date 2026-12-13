@@ -1,6 +1,8 @@
 """No network. Rebuild the new delivery and optionally all nine historical runs."""
 
-import argparse, tempfile, subprocess, sys, zipfile
+import argparse, tempfile, subprocess, sys
+from p8_summary import totals
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from verify_delivery import verify_files, require
 from verify_phase5 import previous
@@ -37,22 +39,32 @@ def main():
                 check=True,
             )
         e = root / "evidence"
-        target = w / "tenth"
-        evaluate(e / "tenth", target, e / "guard.json", e / "regression.log")
-        expected = root / "reports" / "tenth"
+
+        def compare(name):
+            target = w / name
+            tests = "regression.log" if name == "tenth" else "final-tests.log"
+            evaluate(e / name, target, e / "guard.json", e / tests)
+            expected = root / "reports" / name
+            require(
+                {f.name for f in target.iterdir()}
+                == {f.name for f in expected.iterdir()},
+                "report files",
+            )
+            for f in target.iterdir():
+                if f.name == "assessment.json":
+                    a, b = load(f), load(expected / f.name)
+                    for d in (a, b):
+                        for k in ("zstd1_cpu_ns", "zstd3_cpu_ns"):
+                            d["compression"].pop(k)
+                    require(a == b, "assessment")
+                else:
+                    require(f.read_bytes() == (expected / f.name).read_bytes(), f.name)
+
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(compare, ["tenth", "eleventh"]))
         require(
-            {f.name for f in target.iterdir()} == {f.name for f in expected.iterdir()},
-            "report files",
+            totals(root) == load(root / "reports/combined.json"), "cross-run totals"
         )
-        for f in target.iterdir():
-            if f.name == "assessment.json":
-                a, b = load(f), load(expected / f.name)
-                for d in (a, b):
-                    for k in ("zstd1_cpu_ns", "zstd3_cpu_ns"):
-                        d["compression"].pop(k)
-                require(a == b, "assessment")
-            else:
-                require(f.read_bytes() == (expected / f.name).read_bytes(), f.name)
         print(
             "Phase 8 online ledger, recovery, replay, coverage, metrics and gates verified. No approval."
         )
