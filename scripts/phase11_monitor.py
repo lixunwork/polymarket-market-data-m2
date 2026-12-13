@@ -7,6 +7,7 @@ independent hourly statistics files (hourly_summary_H{n}.json + hourly_summary.j
 import argparse
 import json
 import shutil
+import signal
 import time
 from pathlib import Path
 
@@ -42,9 +43,14 @@ def sample_once(run_dir: Path, now_ns: int, prev: dict | None = None):
 
     # Per-token snapshot confirmation state across active connections
     confirmed_tokens = sorted({t for toks in snapshots.values() for t in toks})
+    rest_matched = int(rest_checks.get("numerator", 0) or 0)
     rest_den = int(rest_checks.get("denominator", 0) or 0)
     rest_fail = int(rest_checks.get("failed", 0) or 0)
-    rest_ok_rate = round((rest_den - rest_fail) / rest_den, 6) if rest_den > 0 else None
+    if "unchecked" in rest_checks and rest_checks["unchecked"] is not None:
+        rest_unchecked = int(rest_checks["unchecked"])
+    else:
+        rest_unchecked = max(0, rest_den - rest_matched - rest_fail)
+    rest_match_rate = round(rest_matched / rest_den, 6) if rest_den > 0 else None
 
     b_events = int(grades.get("polymarket.B", 0) or 0)
     c_events = int(grades.get("polymarket.C", 0) or 0)
@@ -75,9 +81,11 @@ def sample_once(run_dir: Path, now_ns: int, prev: dict | None = None):
         wal_bytes=int(backlog.get("wal_bytes", 0) or 0),
         ws_connections=len(snapshots),
         ws_disconnects=int(grades.get("disconnects", 0) or 0),
-        rest_checks_total=rest_den,
+        rest_checks_matched=rest_matched,
         rest_checks_failed=rest_fail,
-        rest_success_rate=rest_ok_rate,
+        rest_checks_unchecked=rest_unchecked,
+        rest_checks_total=rest_den,
+        rest_match_rate=rest_match_rate,
         core16_confirmed_tokens=len(confirmed_tokens),
         core16_missing_snapshots=int(l1.get("missing_snapshots", 0) or 0),
         grade_counts=dict(A=a_events, B=b_events, C=c_events),
@@ -142,22 +150,40 @@ def run_monitor(run_dir: Path, out_dir: Path, *, interval_s: float = 60.0, max_s
     log_path = out_dir / "minute_metrics.jsonl"
     samples = []
     prev = None
-    while max_samples is None or len(samples) < max_samples:
-        now = time.time_ns()
-        s = sample_once(run_dir, now, prev)
-        samples.append(s)
-        prev = s
-        with open(log_path, "a") as fh:
-            fh.write(json.dumps(s, separators=(",", ":")) + "\n")
-        hourly = aggregate_hourly(samples)
-        atomic(out_dir / "hourly_summary.json", hourly)
-        for h in hourly:
-            atomic(out_dir / f"hourly_summary_H{h['hour_index']}.json", h)
-        if s.get("l0_phase") == "stopped" and s["l1_processed"] == s["l0_committed"]:
-            break
-        if max_samples is not None and len(samples) >= max_samples:
-            break
-        time.sleep(interval_s)
+    stop_flag = {"set": False}
+
+    def _on_stop(_signum, _frame):
+        stop_flag["set"] = True
+
+    prev_term = signal.getsignal(signal.SIGTERM)
+    prev_int = signal.getsignal(signal.SIGINT)
+    signal.signal(signal.SIGTERM, _on_stop)
+    signal.signal(signal.SIGINT, _on_stop)
+    try:
+        while max_samples is None or len(samples) < max_samples:
+            now = time.time_ns()
+            s = sample_once(run_dir, now, prev)
+            samples.append(s)
+            prev = s
+            with open(log_path, "a") as fh:
+                fh.write(json.dumps(s, separators=(",", ":")) + "\n")
+            hourly = aggregate_hourly(samples)
+            atomic(out_dir / "hourly_summary.json", hourly)
+            for h in hourly:
+                atomic(out_dir / f"hourly_summary_H{h['hour_index']}.json", h)
+            if s.get("l0_phase") == "stopped" and s["l1_processed"] == s["l0_committed"]:
+                break
+            if stop_flag["set"]:
+                break
+            if max_samples is not None and len(samples) >= max_samples:
+                break
+            # Sleep in short slices so SIGTERM triggers a final stopped sample promptly
+            end = time.monotonic() + interval_s
+            while time.monotonic() < end and not stop_flag["set"]:
+                time.sleep(min(0.25, max(0.0, end - time.monotonic())))
+    finally:
+        signal.signal(signal.SIGTERM, prev_term)
+        signal.signal(signal.SIGINT, prev_int)
     return samples
 
 

@@ -241,7 +241,7 @@ def run_preflight(
         dict(leftovers=leftovers),
     )
 
-    # 10. Existing service & lock/port conflicts
+    # 10. Existing service & lockfile conflicts (M2 opens no listening port)
     lock_files = [
         str(p)
         for p in (
@@ -251,9 +251,13 @@ def run_preflight(
         if p.exists()
     ]
     record(
-        "service_and_port_check",
+        "service_and_lock_check",
         not lock_files and not leftovers,
-        dict(existing_locks=lock_files, active_m2_processes=len(leftovers)),
+        dict(
+            existing_locks=lock_files,
+            active_m2_processes=len(leftovers),
+            listening_ports_note="M2 exposes no listening network port; checks processes and lockfiles only",
+        ),
     )
 
     # 11. Data directory permissions & non-overwrite guard
@@ -311,6 +315,7 @@ def run_preflight(
                 "manifest_state",
                 not aud["issues"] and aud["hash_checks"]["failed"] == 0,
                 dict(
+                    verification_scope="structural_only_no_full_segment_sha256",
                     issues=len(aud["issues"]),
                     manifest_committed=aud["manifest_committed"],
                     hash_checks=aud["hash_checks"],
