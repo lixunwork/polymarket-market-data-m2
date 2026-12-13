@@ -51,11 +51,14 @@ def check(root, now):
             alerts.append("expired market in last plan")
         if not a.get("selected"):
             alerts.append("empty market selection")
-        if b and (
-            b.get("session") != a.get("session")
-            or a.get("stats", {}).get("committed", 0) - b.get("seq", 0) > 20000
-        ):
-            alerts.append("L1 lag or session mismatch")
+        if b and b.get("session") != a.get("session"):
+            alerts.append("L1 session mismatch")
+        if b and a.get("stats", {}).get("committed", 0) - b.get("seq", 0) > 20000:
+            # Instantaneous backlog only. Burst ingress (e.g. 5-minute market
+            # rollover snapshot flood) can spike this for seconds while L1 is
+            # healthy and draining; the trial runner requires sustained lag
+            # before stopping. Session mismatch above stays an instant fault.
+            alerts.append("L1 lag")
     if b:
         try:
             if b.get("missing_snapshots") or a.get("planned_tokens") != b.get(
