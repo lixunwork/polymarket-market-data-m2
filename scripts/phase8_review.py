@@ -96,7 +96,13 @@ def assess(src, dest, summary, groups, guard, tests):
     monitor_ok = (
         bool(active)
         and all(
-            x.get("operational_alerts") == ["L0 stopping"]
+            (
+                (
+                    x.get("operational_alerts") == []
+                    and "L0 stopping" in x.get("lifecycle_alerts", [])
+                )
+                or x.get("operational_alerts") == ["L0 stopping"]
+            )
             and active[-1]["utc_ns"] < x["utc_ns"] < l0["utc_ns"]
             for x in drain
         )

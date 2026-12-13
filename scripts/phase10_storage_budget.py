@@ -129,6 +129,7 @@ def analyze_run(src: Path):
         horizons=dict(
             hours_6=project(6),
             hours_24=project(24),
+            hours_48=project(48),
             days_14=h14,
             days_30=h30,
         ),

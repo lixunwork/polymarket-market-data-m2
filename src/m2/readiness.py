@@ -206,12 +206,18 @@ def classify_alert(
             False,
             "Normal graceful shutdown drain phase (within 15s timeout, no failure)",
         )
-    if alert == "L0 stopped" and l0_phase == "stopped" and not l0_failure and clean_stop:
+    if (
+        alert == "L0 stopped"
+        and l0_phase == "stopped"
+        and not l0_failure
+        and clean_stop
+        and post_stop_synced
+    ):
         return (
             "lifecycle",
             False,
             False,
-            "Normal terminal stopped state after verified clean shutdown",
+            "Normal terminal stopped state after verified clean shutdown and L1 sync",
         )
     if (
         alert == "planned tokens without confirmed snapshots"

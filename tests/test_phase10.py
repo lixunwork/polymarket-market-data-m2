@@ -6,8 +6,10 @@ import shutil
 import tempfile
 import time
 import unittest
+from collections import namedtuple
 from pathlib import Path
 import sys
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "scripts") not in sys.path:
@@ -157,6 +159,43 @@ class Phase10(unittest.TestCase):
         d = self.f.root
         t = time.time_ns()
         self.f.out.mkdir(exist_ok=True)
+        ok = dict(numerator=100, denominator=100)
+
+        # 1. Clean stopping (< 15s, no failure) -> lifecycle_alerts=["L0 stopping"], engineering_live_ok=True
+        atomic(
+            d / "l0.json",
+            dict(
+                utc_ns=t,
+                stopping_since_ns=t - 2_000_000_000,
+                session="s",
+                stats={"committed": 100},
+                selected=8,
+                planned_tokens=16,
+                phase="stopping",
+                failure=None,
+            ),
+        )
+        atomic(
+            self.f.out / "l1.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                planned_tokens=16,
+                seq=100,
+                strict_events=ok,
+                quote_checks=ok,
+                rest_checks=ok,
+            ),
+        )
+        r_stopping = check(d, t)
+        self.assertIn("L0 stopping", r_stopping["alerts"])
+        self.assertEqual(r_stopping["lifecycle_alerts"], ["L0 stopping"])
+        self.assertEqual(r_stopping["operational_alerts"], [])
+        self.assertEqual(r_stopping["data_quality_alerts"], [])
+        self.assertTrue(r_stopping["engineering_live_ok"])
+        self.assertFalse(r_stopping["STRICT_RESEARCH_READY"])
+
+        # 2. Clean stopped + L1 synced + post-stop planned token diff -> both lifecycle, engineering_live_ok=True
         atomic(
             d / "l0.json",
             dict(
@@ -169,7 +208,6 @@ class Phase10(unittest.TestCase):
                 failure=None,
             ),
         )
-        ok = dict(numerator=100, denominator=100)
         atomic(
             self.f.out / "l1.json",
             dict(
@@ -182,11 +220,156 @@ class Phase10(unittest.TestCase):
                 rest_checks=ok,
             ),
         )
-        r = check(d, t)
-        self.assertIn("alert_classification", r)
-        cats = {x["alert"]: x["category"] for x in r["alert_classification"]}
-        self.assertEqual(cats.get("L0 stopped"), "lifecycle")
-        self.assertEqual(cats.get("planned tokens without confirmed snapshots"), "lifecycle")
+        r_stopped = check(d, t)
+        self.assertIn("L0 stopped", r_stopped["alerts"])
+        self.assertIn("planned tokens without confirmed snapshots", r_stopped["alerts"])
+        self.assertEqual(
+            set(r_stopped["lifecycle_alerts"]),
+            {"L0 stopped", "planned tokens without confirmed snapshots"},
+        )
+        self.assertEqual(r_stopped["operational_alerts"], [])
+        self.assertEqual(r_stopped["data_quality_alerts"], [])
+        self.assertTrue(r_stopped["engineering_live_ok"])
+        self.assertFalse(r_stopped["STRICT_RESEARCH_READY"])
+
+        # 3. Clean stopped BUT L1 NOT caught up (seq=80 < committed=100) -> operational_fault, engineering_live_ok=False
+        atomic(
+            self.f.out / "l1.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                planned_tokens=0,
+                seq=80,
+                strict_events=ok,
+                quote_checks=ok,
+                rest_checks=ok,
+            ),
+        )
+        r_unsynced = check(d, t)
+        self.assertIn("L0 stopped", r_unsynced["alerts"])
+        self.assertIn("L0 stopped", r_unsynced["operational_alerts"])
+        self.assertEqual(r_unsynced["lifecycle_alerts"], [])
+        self.assertIn(
+            "planned tokens without confirmed snapshots",
+            r_unsynced["data_quality_alerts"],
+        )
+        self.assertFalse(r_unsynced["engineering_live_ok"])
+
+        # 4. Abnormal stop (failure set) -> operational_fault, engineering_live_ok=False
+        atomic(
+            d / "l0.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                stats={"committed": 100},
+                selected=8,
+                planned_tokens=16,
+                phase="stopped",
+                failure="disk safety reserve",
+            ),
+        )
+        atomic(
+            self.f.out / "l1.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                planned_tokens=16,
+                seq=100,
+                strict_events=ok,
+                quote_checks=ok,
+                rest_checks=ok,
+            ),
+        )
+        r_abn = check(d, t)
+        self.assertIn("L0 stopped", r_abn["alerts"])
+        self.assertIn("L0 stopped", r_abn["operational_alerts"])
+        self.assertEqual(r_abn["lifecycle_alerts"], [])
+        self.assertFalse(r_abn["engineering_live_ok"])
+
+        # 5. Active runtime disk warning -> operational_fault, engineering_live_ok=False
+        atomic(
+            d / "l0.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                stats={"committed": 100},
+                selected=8,
+                planned_tokens=16,
+                phase="running",
+                failure=None,
+            ),
+        )
+        Usage = namedtuple("usage", ["total", "used", "free"])
+        with patch("m2.monitor.shutil.disk_usage", return_value=Usage(100 * GiB, 70 * GiB, 30 * GiB)):
+            r_disk = check(d, t)
+        self.assertIn("disk warning", r_disk["alerts"])
+        self.assertIn("disk warning", r_disk["operational_alerts"])
+        self.assertFalse(r_disk["engineering_live_ok"])
+
+        # 6. Active runtime L1 backlog (> 20,000) -> operational_fault, engineering_live_ok=False
+        atomic(
+            d / "l0.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                stats={"committed": 50000},
+                selected=8,
+                planned_tokens=16,
+                phase="running",
+                failure=None,
+            ),
+        )
+        atomic(
+            self.f.out / "l1.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                planned_tokens=16,
+                seq=1000,
+                strict_events=ok,
+                quote_checks=ok,
+                rest_checks=ok,
+            ),
+        )
+        r_lag = check(d, t)
+        self.assertIn("L1 lag or session mismatch", r_lag["alerts"])
+        self.assertIn("L1 lag or session mismatch", r_lag["operational_alerts"])
+        self.assertFalse(r_lag["engineering_live_ok"])
+
+        # 7. Active C-grade data quality alert -> data_quality_alerts only, engineering_live_ok=True, STRICT_RESEARCH_READY=False
+        atomic(
+            d / "l0.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                stats={"committed": 100},
+                selected=8,
+                planned_tokens=16,
+                phase="running",
+                failure=None,
+            ),
+        )
+        atomic(
+            self.f.out / "l1.json",
+            dict(
+                utc_ns=t,
+                session="s",
+                planned_tokens=16,
+                seq=100,
+                strict_events=ok,
+                quote_checks=ok,
+                rest_checks=ok,
+                grades={"polymarket.C": 5},
+            ),
+        )
+        r_c = check(d, t)
+        self.assertIn("C events observed", r_c["alerts"])
+        self.assertEqual(r_c["data_quality_alerts"], ["C events observed"])
+        self.assertEqual(r_c["operational_alerts"], [])
+        self.assertEqual(r_c["lifecycle_alerts"], [])
+        self.assertTrue(r_c["engineering_live_ok"])
+        self.assertFalse(r_c["STRICT_RESEARCH_READY"])
+        self.assertFalse(r_c["strict_release"])
 
     # P0-3: Local persistence integrity NEVER proves upstream source integrity
     def test_p0_3_local_persistence_separated_from_upstream_source_integrity(self):
@@ -367,6 +550,17 @@ class Phase10(unittest.TestCase):
             )
             rep = phase10_storage_budget.analyze_run(src)
             self.assertTrue(rep["horizons"]["hours_6"]["fits_current_free"])
+            self.assertTrue(rep["horizons"]["hours_24"]["fits_current_free"])
+            self.assertIn("hours_48", rep["horizons"])
+            h48 = rep["horizons"]["hours_48"]
+            self.assertEqual(h48["hours"], 48)
+            self.assertEqual(h48["growth_bytes"], rep["total_per_hour_bytes"] * 48)
+            self.assertEqual(
+                h48["required_bytes"],
+                h48["growth_bytes"] + rep["wal_peak_bytes"] + rep["reserve_bytes"],
+            )
+            self.assertTrue(h48["fits_current_free"])
+            self.assertEqual(h48["shortfall_bytes"], 0)
             self.assertFalse(rep["horizons"]["days_14"]["fits_current_free"])
             self.assertGreater(rep["horizons"]["days_14"]["shortfall_gib"], 150)
             self.assertEqual(len(rep["capacity_options"]), 3)
