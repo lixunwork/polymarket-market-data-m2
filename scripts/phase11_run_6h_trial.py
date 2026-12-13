@@ -47,36 +47,41 @@ STARTUP_TRANSIENT_ALERTS = frozenset(
     }
 )
 
-# "L1 lag" is an instantaneous backlog reading (committed - processed > 20000),
-# not proof L1 is stuck: on 2026-12-14 a market-rollover burst pushed lag to
-# 26000 for one health sample and L1 drained it in ~8s, yet the single-sample
-# rule killed the 6h trial at 810s. Lag must persist continuously for this
-# long before it stops the trial; every other operational fault (including
-# "L1 session mismatch") still stops immediately. Lag episodes remain visible
-# in health/monitor logs and are counted in the trial summary.
-L1_LAG_GRACE_SECONDS = 60.0
+# Self-recovering operational alerts that must persist continuously before
+# stopping the trial; every other operational fault (including
+# "L1 session mismatch") still stops immediately. Episodes remain visible in
+# health/monitor logs and are counted in the trial summary.
+# - "L1 lag": instantaneous backlog reading (committed - processed > 20000),
+#   not proof L1 is stuck. 2026-12-14 rollover burst pushed lag to 26000 for
+#   one health sample; L1 drained it in ~8s, yet the trial died at 810s.
+# - "incomplete discovery...": one discovery cycle fetched an incomplete
+#   plan; the previous plan is retained by design and discovery retries
+#   every ~12s, resolving on the next complete plan. 2026-12-14 restart
+#   died at 20s RUNNING on this at a 5-minute boundary. Sustained presence
+#   means the plan is genuinely stale and must stop.
+GRACE_ALERT_SECONDS = {
+    "L1 lag": 60.0,
+    "incomplete discovery, no silent removal of existing group": 180.0,
+}
 L1_LAG_ALERT = "L1 lag"
+L1_LAG_GRACE_SECONDS = GRACE_ALERT_SECONDS[L1_LAG_ALERT]
 
 
-def operational_stop_decision(op_alerts, *, stage, lag_since_mono, now_mono):
-    """Return (stop_reason_or_None, new_lag_since_mono) for one health sample."""
-    lag_present = L1_LAG_ALERT in op_alerts
+def operational_stop_decision(op_alerts, *, stage, grace_since, now_mono):
+    """Return (stop_reason_or_None, new_grace_since_dict) for one health sample."""
+    present_grace = {al: grace_since.get(al, now_mono) for al in op_alerts if al in GRACE_ALERT_SECONDS}
     hard_faults = [
         al
         for al in op_alerts
-        if al != L1_LAG_ALERT
+        if al not in GRACE_ALERT_SECONDS
         and (stage == "RUNNING" or al not in STARTUP_TRANSIENT_ALERTS)
     ]
     if hard_faults:
-        return "operational_fault:" + ",".join(hard_faults), (
-            lag_since_mono if lag_present else None
-        )
-    if lag_present:
-        since = lag_since_mono if lag_since_mono is not None else now_mono
-        if now_mono - since >= L1_LAG_GRACE_SECONDS:
-            return "operational_fault:" + L1_LAG_ALERT, since
-        return None, since
-    return None, None
+        return "operational_fault:" + ",".join(hard_faults), present_grace
+    for al, since in present_grace.items():
+        if now_mono - since >= GRACE_ALERT_SECONDS[al]:
+            return "operational_fault:" + al, present_grace
+    return None, present_grace
 
 
 def validate_launch_gate(
@@ -202,9 +207,9 @@ def supervise_trial(
         dict(stage=stage, entered_utc_ns=stage_entered_utc_ns, duration_s=None)
     ]
     startup_raw_alerts_observed: list[str] = []
-    lag_since_mono = None
-    l1_lag_episodes = 0
-    l1_lag_max_sustained_seconds = 0.0
+    grace_since: dict = {}
+    grace_episodes: dict = {}
+    grace_max_sustained_seconds: dict = {}
     running_entered_mono = None
     running_started_at = None
     running_ended_mono = None
@@ -287,21 +292,21 @@ def supervise_trial(
                     stop_reason = f"l0_failure:{l0_state['failure']}"
                     break
 
-                # Operational faults stop immediately, except "L1 lag" which
-                # must persist for L1_LAG_GRACE_SECONDS (see helper above).
+                # Operational faults stop immediately, except grace alerts
+                # which must persist continuously (see helper above).
                 now_mono = time.monotonic()
-                prev_lag_since = lag_since_mono
-                fault_stop, lag_since_mono = operational_stop_decision(
+                prev_grace = grace_since
+                fault_stop, grace_since = operational_stop_decision(
                     op_alerts,
                     stage=stage,
-                    lag_since_mono=lag_since_mono,
+                    grace_since=grace_since,
                     now_mono=now_mono,
                 )
-                if prev_lag_since is None and lag_since_mono is not None:
-                    l1_lag_episodes += 1
-                if lag_since_mono is not None:
-                    l1_lag_max_sustained_seconds = max(
-                        l1_lag_max_sustained_seconds, now_mono - lag_since_mono
+                for al, since in grace_since.items():
+                    if al not in prev_grace:
+                        grace_episodes[al] = grace_episodes.get(al, 0) + 1
+                    grace_max_sustained_seconds[al] = max(
+                        grace_max_sustained_seconds.get(al, 0.0), now_mono - since
                     )
                 if fault_stop:
                     stop_reason = fault_stop
@@ -468,9 +473,16 @@ def supervise_trial(
         configured_duration_seconds=duration_seconds,
         startup_stages=startup_stages,
         startup_raw_alerts_observed=startup_raw_alerts_observed,
-        l1_lag_episodes=l1_lag_episodes,
-        l1_lag_max_sustained_seconds=round(l1_lag_max_sustained_seconds, 3),
+        l1_lag_episodes=grace_episodes.get(L1_LAG_ALERT, 0),
+        l1_lag_max_sustained_seconds=round(
+            grace_max_sustained_seconds.get(L1_LAG_ALERT, 0.0), 3
+        ),
         l1_lag_grace_seconds=L1_LAG_GRACE_SECONDS,
+        grace_alert_episodes=grace_episodes,
+        grace_alert_max_sustained_seconds={
+            al: round(s, 3) for al, s in grace_max_sustained_seconds.items()
+        },
+        grace_alert_seconds=GRACE_ALERT_SECONDS,
         l0_exit=l0_exit,
         l1_exit=l1_exit,
         m2_monitor_exit=mon_exit,

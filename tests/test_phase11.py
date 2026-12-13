@@ -523,34 +523,42 @@ class Phase11(unittest.TestCase):
 
     def test_l1_lag_requires_sustained_grace_but_session_mismatch_is_instant(self):
         decide = phase11_run_6h_trial.operational_stop_decision
-        grace = phase11_run_6h_trial.L1_LAG_GRACE_SECONDS
+        grace = phase11_run_6h_trial.GRACE_ALERT_SECONDS
         # Transient lag spike (2026-12-14 rollover burst) must not stop.
-        stop, since = decide(["L1 lag"], stage="RUNNING", lag_since_mono=None, now_mono=100.0)
+        stop, since = decide(["L1 lag"], stage="RUNNING", grace_since={}, now_mono=100.0)
         self.assertIsNone(stop)
-        self.assertEqual(since, 100.0)
-        stop, since = decide(["L1 lag"], stage="RUNNING", lag_since_mono=since, now_mono=100.0 + grace - 1)
+        self.assertEqual(since, {"L1 lag": 100.0})
+        stop, since = decide(["L1 lag"], stage="RUNNING", grace_since=since, now_mono=100.0 + grace["L1 lag"] - 1)
         self.assertIsNone(stop)
         # Clearing resets the timer; a later spike starts a fresh episode.
-        stop, since = decide([], stage="RUNNING", lag_since_mono=since, now_mono=200.0)
+        stop, since = decide([], stage="RUNNING", grace_since=since, now_mono=200.0)
         self.assertIsNone(stop)
-        self.assertIsNone(since)
+        self.assertEqual(since, {})
         # Sustained lag at/after grace stops.
-        stop, since = decide(["L1 lag"], stage="RUNNING", lag_since_mono=300.0, now_mono=300.0 + grace)
+        stop, _ = decide(["L1 lag"], stage="RUNNING", grace_since={"L1 lag": 300.0}, now_mono=300.0 + grace["L1 lag"])
         self.assertEqual(stop, "operational_fault:L1 lag")
+        # Incomplete discovery (plan retained, retrying) gets its own grace.
+        disc = "incomplete discovery, no silent removal of existing group"
+        stop, since = decide([disc], stage="RUNNING", grace_since={}, now_mono=0.0)
+        self.assertIsNone(stop)
+        stop, _ = decide([disc], stage="RUNNING", grace_since=since, now_mono=grace[disc] - 1)
+        self.assertIsNone(stop)
+        stop, _ = decide([disc], stage="RUNNING", grace_since=since, now_mono=grace[disc])
+        self.assertEqual(stop, "operational_fault:" + disc)
         # Session mismatch and other faults stop immediately, even with lag.
         for alerts in (["L1 session mismatch"], ["L1 lag", "disk warning"]):
-            stop, _ = decide(alerts, stage="RUNNING", lag_since_mono=100.0, now_mono=101.0)
+            stop, _ = decide(alerts, stage="RUNNING", grace_since={"L1 lag": 100.0}, now_mono=101.0)
             self.assertTrue(stop.startswith("operational_fault:"))
             self.assertNotEqual(stop, "operational_fault:L1 lag")
-        # Startup transients still tolerated; lag grace applies in startup too.
+        # Startup transients still tolerated; grace applies in startup too.
         stop, since = decide(
             ["empty market selection", "L1 lag"],
             stage="MARKET_INITIALIZING",
-            lag_since_mono=None,
+            grace_since={},
             now_mono=50.0,
         )
         self.assertIsNone(stop)
-        self.assertEqual(since, 50.0)
+        self.assertEqual(since, {"L1 lag": 50.0})
 
     def test_runner_l1_drain_timeout_and_forced_child_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
