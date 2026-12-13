@@ -118,6 +118,55 @@ def budget(observed, peak_wal, other=0):
     )
 
 
+def evaluate_full_depth(rest_checks, coverage_threshold=None):
+    """Evaluate full-depth REST reconciliation without shrinking the denominator.
+
+    Distinguishes having any aligned match from passing a full-depth coverage
+    gate. When no approved numerical coverage threshold is defined, fails
+    closed with THRESHOLD_UNDEFINED and FULL_DEPTH_PASSED=False.
+    """
+    m = rest_checks or {}
+    matched = int(m.get("numerator", 0) or 0)
+    denominator = int(m.get("denominator", 0) or 0)
+    failed = int(m.get("failed", 0) or 0)
+    if "unchecked" in m and m["unchecked"] is not None:
+        unaligned = int(m["unchecked"])
+    else:
+        unaligned = max(0, denominator - matched - failed)
+    if denominator < matched + failed + unaligned:
+        denominator = matched + failed + unaligned
+    ratio = matched / denominator if denominator > 0 else None
+    any_aligned_match = matched > 0
+    if failed > 0:
+        status = "FULL_DEPTH_MISMATCH"
+        passed = False
+    elif denominator <= 0:
+        status = "NO_DEPTH_SAMPLES"
+        passed = False
+    elif coverage_threshold is None:
+        status = "THRESHOLD_UNDEFINED"
+        passed = False
+    else:
+        if not 0 < coverage_threshold <= 1:
+            raise ValueError("invalid full_depth coverage_threshold")
+        passed = ratio is not None and ratio >= coverage_threshold
+        status = "FULL_DEPTH_PASSED" if passed else "BELOW_COVERAGE_THRESHOLD"
+    return dict(
+        matched=matched,
+        failed=failed,
+        denominator=denominator,
+        ANY_ALIGNED_DEPTH_MATCH=any_aligned_match,
+        UNALIGNED_DEPTH_COUNT=unaligned,
+        FULL_DEPTH_COVERAGE_RATIO=ratio,
+        FULL_DEPTH_PASSED=passed,
+        status=status,
+        threshold=coverage_threshold,
+        threshold_status=(
+            "THRESHOLD_UNDEFINED" if coverage_threshold is None else "DEFINED"
+        ),
+    )
+
+
 def decide(checks, strict):
     required = {
         "l0",
