@@ -172,9 +172,13 @@ def supervise_trial(
     ]
     startup_raw_alerts_observed: list[str] = []
     running_entered_mono = None
+    running_started_at = None
+    running_ended_mono = None
+    deadline = None
 
     def _enter_stage(new_stage: str):
-        nonlocal stage, stage_entered_mono, stage_entered_utc_ns, running_entered_mono
+        nonlocal stage, stage_entered_mono, stage_entered_utc_ns
+        nonlocal running_entered_mono, running_started_at, deadline
         now_m = time.monotonic()
         now_u = time.time_ns()
         startup_stages[-1]["duration_s"] = round(now_m - stage_entered_mono, 3)
@@ -186,6 +190,8 @@ def supervise_trial(
         )
         if new_stage == "RUNNING":
             running_entered_mono = now_m
+            running_started_at = now_u
+            deadline = now_m + duration_seconds
 
     try:
         l0 = subprocess.Popen(l0_cmd)
@@ -214,8 +220,9 @@ def supervise_trial(
             p11_mon = subprocess.Popen(p11_mon_cmd)
             _enter_stage("MARKET_INITIALIZING")
 
-            deadline = time.monotonic() + duration_seconds
-            while time.monotonic() < deadline:
+            # Deadline is created ONLY upon entering RUNNING so initialization
+            # time is never subtracted from the configured 6-hour run duration.
+            while deadline is None or time.monotonic() < deadline:
                 if sig_state["received"]:
                     stop_reason = f"operator_signal_{sig_state['received']}"
                     break
@@ -286,11 +293,13 @@ def supervise_trial(
                             and l1_state.get("session") == l0_state.get("session")
                             and int(l1_state.get("seq", 0) or 0) > 0
                         )
-                        # Require a fresh health.json (never act on a stale t=0 snapshot)
-                        # with zero operational alerts before entering RUNNING.
+                        # Strictly require parseable health.json with a valid int
+                        # utc_ns >= L1_INITIALIZING entry time and empty operational_alerts.
                         health_utc = health.get("utc_ns")
-                        health_fresh = bool(health) and (
-                            health_utc is None or health_utc >= stage_entered_utc_ns
+                        health_fresh = (
+                            bool(health)
+                            and type(health_utc) is int
+                            and health_utc >= stage_entered_utc_ns
                         )
                         if l1_ready and health_fresh and not op_alerts:
                             _enter_stage("RUNNING")
@@ -306,6 +315,8 @@ def supervise_trial(
                 sleep_s = min(poll_interval, 0.25) if stage != "RUNNING" else poll_interval
                 time.sleep(sleep_s)
     finally:
+        if running_entered_mono is not None:
+            running_ended_mono = time.monotonic()
         if startup_stages and startup_stages[-1]["duration_s"] is None:
             startup_stages[-1]["duration_s"] = round(
                 time.monotonic() - stage_entered_mono, 3
@@ -378,7 +389,16 @@ def supervise_trial(
         else (time.monotonic() - startup_t0_mono),
         3,
     )
-    trial_completed = stop_reason == "scheduled_duration_reached" and reached_running
+    running_duration_seconds = (
+        round((running_ended_mono or time.monotonic()) - running_entered_mono, 3)
+        if reached_running
+        else 0.0
+    )
+    trial_completed = (
+        stop_reason == "scheduled_duration_reached"
+        and reached_running
+        and running_duration_seconds >= duration_seconds
+    )
     trial_success = (
         trial_completed
         and cleanup_success
@@ -399,6 +419,9 @@ def supervise_trial(
         final_stage=stage,
         reached_running=reached_running,
         total_startup_wait_s=total_startup_wait_s,
+        running_started_at=running_started_at,
+        running_duration_seconds=running_duration_seconds,
+        configured_duration_seconds=duration_seconds,
         startup_stages=startup_stages,
         startup_raw_alerts_observed=startup_raw_alerts_observed,
         l0_exit=l0_exit,

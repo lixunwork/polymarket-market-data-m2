@@ -179,6 +179,11 @@ QUALITY_ALERTS = frozenset(
         "polluted or resync pending",
         "snapshot pending",
         "planned tokens without confirmed snapshots",
+        # Markets in the plan pass their close time routinely during a long
+        # recording; rotation retires them. Their presence is a coverage /
+        # data-quality signal, not a runtime fault, and must not stop the
+        # recorder (2026-12-14 6h trial halted at 16 min on this alert).
+        "expired market in last plan",
     }
 )
 
