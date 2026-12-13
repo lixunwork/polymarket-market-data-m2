@@ -19,6 +19,8 @@ from .admission import Intervals, mirror, admission
 from . import checkpoint, timing
 from .recorder import boot_id
 from .trust import Trust, daily
+from . import l1perf
+from .l1perf import clock
 from .codec import pack, unpack
 from .service import atomic, resources, log_to
 
@@ -55,6 +57,30 @@ def asof(db, session, subject, kind, seq, *, raw=None):
     if not row:
         return None
     obj = json.loads(unpack(row[1]) if isinstance(row[1], bytes) else row[1])
+    if "l0_control" in obj and kind in ("selection", "membership"):
+        if raw is None:
+            raise ValueError("compact control lookup requires L0")
+        pos = obj["l0_control"]
+        with contextlib.closing(manifest_read(raw)) as m:
+            seg = m.execute(
+                "select * from segments where session_id=? and first_seq<=? and last_seq>=? and status='COMMITTED'",
+                (session, pos, pos),
+            ).fetchone()
+            if not seg or pos > seq:
+                raise ValueError("missing control source")
+            path = _segment_path(raw / "segments", seg["filename"])
+            Store.validate(path, seg)
+            for h, payload in read_records(path):
+                if (
+                    h["record_seq"] == pos
+                    and h["stream_type"] == kind
+                    and h["source"] == "m2_control"
+                    and h["recv_utc_ns"] == row[0]
+                ):
+                    data = json.loads(payload)
+                    if (data.get("cid") if kind == "membership" else "plan") == subject:
+                        return row[0], data
+            raise ValueError("control identity")
     if kind != "market" or "l0_response" not in obj:
         return row[0], obj
     if raw is None:
@@ -112,6 +138,9 @@ class Stats:
 
 class Processor:
     def __init__(self, db, compact=False, follow=False):
+        self.perf = collections.Counter()
+        self.proof = l1perf.MirrorProof()
+        self.backlog = {}
         self.processor_boot = boot_id()
         self.started = time.monotonic_ns() if follow else None
         self.times = []
@@ -140,6 +169,8 @@ class Processor:
         self.boot = None
 
     def history(self, h, subject, kind, data, observed=None):
+        if self.compact and kind in ("selection", "membership"):
+            data = dict(l0_control=h["record_seq"])
         self.db.execute(
             "INSERT OR IGNORE INTO history VALUES(?,?,?,?,?,?)",
             (
@@ -221,8 +252,14 @@ class Processor:
         if p in (b"PING", b"PONG"):
             return []
         try:
-            data = json.loads(p)
-            events = data if isinstance(data, list) else [data]
+            events = self.poly.events
+            if events is None or any(
+                not isinstance(e, dict)
+                or e.get("event_type") not in ("price_change", "book")
+                for e in events
+            ):
+                data = json.loads(p)
+                events = data if isinstance(data, list) else [data]
             times = []
             seen = set()
             conn = h["connection_id"]
@@ -288,7 +325,10 @@ class Processor:
                 if a.last_record_seq != self.seq or b.last_record_seq != self.seq:
                     continue
                 try:
-                    if mirror(a, b) is not None:
+                    tick = clock()
+                    passed = self.proof.check(a, b, self.poly, events, self.perf)
+                    self.perf["mirror_ns"] += clock() - tick
+                    if passed:
                         self.count["dedup_pairs"] += 1
                 except ValueError:
                     self.count["mirror_mismatch"] += 1
@@ -316,7 +356,9 @@ class Processor:
                         hash=a.state_hash,
                         candidate=a.candidate_interval_id,
                     )
+            tick = clock()
             self.trust.poly(self, h, events, ok)
+            self.perf["grading_ns"] += clock() - tick
             for e in events:
                 if e["event_type"] in ("tick_size_change", "market_resolved"):
                     self.trust.cut(
@@ -426,7 +468,9 @@ class Processor:
                 and h["frame_seq"] != self.poly.frames.get((self.session, conn), 0) + 1
             ):
                 self.trust.cut("local frame sequence gap", source, conn)
+        tick = clock()
         ok = self.poly.apply(h, p)
+        self.perf["decode_book_ns"] += clock() - tick
         for conflict in self.poly.conflicts:
             self.trust.quarantine(h, conflict)
         if self.poly.last_check:
@@ -623,10 +667,12 @@ class Processor:
         if row["status"] != "COMMITTED":
             raise ValueError("noncommitted segment")
         path = _segment_path(root / "segments", row["filename"])
-        Store.validate(path, row)
+        self.perf.clear()
+        start = clock()
         with self.db:
-            for h, p in read_records(path):
+            for h, p in l1perf.records(path, row, self.perf):
                 self.apply(h, p, row)
+            tick = clock()
             self.trust.flush(row)
             timing.save(self, row)
             checkpoint.save(self, row)
@@ -634,6 +680,11 @@ class Processor:
                 "INSERT OR IGNORE INTO done VALUES(?,?,?,?)",
                 (row["segment_id"], row["sha256"], row["session_id"], row["last_seq"]),
             )
+
+            self.perf["flush_checkpoint_ns"] = clock() - tick
+            tick = clock()
+        self.perf["commit_ns"] = clock() - tick
+        self.perf["total_ns"] = clock() - start
 
     def report(self):
         c = self.count
@@ -720,10 +771,13 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 if row["status"] == "PREPARED" and follow:
                     time.sleep(0.1)
                     break
-                if shutil.disk_usage(out).free < 30_000_000_000 + 64 * 1024**2:
+                if shutil.disk_usage(out).free < 30 * 1024**3 + 64 * 1024**2:
                     raise OSError("L1 disk safety reserve")
                 p.segment(raw, row)
                 last = row["rowid"]
+                if follow or (out / ".profile").exists():
+                    with contextlib.closing(manifest_read(raw)) as snapshot:
+                        p.backlog = l1perf.sample(p, row, out, snapshot)
                 if stop():
                     break
             report = p.report()
@@ -756,6 +810,20 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                     dict(
                         resources(),
                         last=last,
+                        backlog=p.backlog,
+                        damaged={
+                            c: sorted(
+                                t
+                                for t in assets
+                                if (
+                                    t in p.poly.books
+                                    and p.poly.books[t].state == "POLLUTED"
+                                    and p.poly.books[t].connection == (p.session, c)
+                                )
+                                or t in p.waiting.get(c, (None, ()))[1]
+                            )
+                            for (_, c), assets in p.poly.subscriptions.items()
+                        },
                         session=p.session,
                         resync=sorted(p.requests),
                         snapshots={
@@ -782,7 +850,8 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
             if not follow and len(rows) < 32:
                 break
             if len(rows) < 32:
-                time.sleep(0.4)
+                if not rows:
+                    time.sleep(0.08)
         atomic(
             out / "daily.json", dict(utc=daily(db), partial=True, strict_release=False)
         )

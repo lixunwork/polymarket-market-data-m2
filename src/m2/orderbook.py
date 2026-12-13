@@ -78,6 +78,8 @@ class Rebuilder:
         self.last_check=None
         self.last_error=None
         self.conflicts=[]
+        self.parents={}
+        self.events=None
         self.quote_trace={}  # Per-frame diagnostics only, never part of admission.
         observation=self.rest.consume(h,payload)
         if observation is not None and h['source']=='polymarket': self.last_check=self.compare_recorded_depth(observation)
@@ -119,6 +121,7 @@ class Rebuilder:
             if conn in self.subscriptions and token not in self.subscriptions[conn]: raise ValueError('unsubscribed token')
             if token not in staged:
                 old=self.books[token]
+                self.parents[token]=old
                 staged[token]=copy.copy(old)
                 staged[token].bids=old.bids.copy();staged[token].asks=old.asks.copy()
             return staged[token]
@@ -128,6 +131,7 @@ class Rebuilder:
         try:
             obj=json.loads(payload,parse_float=Decimal)
             events=obj if isinstance(obj,list) else [obj]
+            self.events=events
             if not events: raise ValueError('empty frame')
             mutations=[]
             for e in events:
