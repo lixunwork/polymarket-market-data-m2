@@ -266,7 +266,9 @@ class Runtime:
                     state = json.loads(stream.read(262144))
                 if (
                     state["session"] == self.rec.session
-                    and state["seq"] > marker
+                    # Processing the marker itself suffices if all target
+                    # snapshots already arrived on this live connection.
+                    and state["seq"] >= marker
                     and 0 <= time.time_ns() - state["utc_ns"] < 4e9
                 ):
                     for conn, tokens in state["snapshots"].items():
