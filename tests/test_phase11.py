@@ -1632,6 +1632,119 @@ class Phase11(unittest.TestCase):
                 self.assertFalse(s["trial_success"], case)
                 self.assertEqual(s["exit_code"], 1, case)
 
+    def test_systematic_guardrail_alert_audit_transient_vs_sustained_vs_fatal(self):
+        """Verify every audited alert class: transient grace, sustained stop, escalation, quality classification, and instant fatal stop."""
+        decide = phase11_run_6h_trial.operational_stop_decision
+
+        # 1. Self-recovering operational alerts: transient MUST NOT stop, sustained >= limit MUST stop, reset on clear
+        for alert, limit in [
+            ("L1 lag", 60.0),
+            ("queue >=80%", 30.0),
+            ("incomplete discovery, no silent removal of existing group", 180.0),
+            ("discovery incomplete", 180.0),
+            ("core shard missing, retaining previous plan", 180.0),
+            ("invalid REST JSON gamma-api.polymarket.com", 180.0),
+        ]:
+            stop1, gs = decide([alert], stage="RUNNING", grace_since={}, now_mono=100.0)
+            self.assertIsNone(stop1, f"{alert} must not stop on first sample")
+            stop2, gs = decide([alert], stage="RUNNING", grace_since=gs, now_mono=100.0 + limit - 0.1)
+            self.assertIsNone(stop2, f"{alert} must not stop before {limit}s")
+            # Clearing resets the timer!
+            stop_clr, gs_clr = decide([], stage="RUNNING", grace_since=gs, now_mono=100.0 + limit)
+            self.assertIsNone(stop_clr)
+            self.assertEqual(gs_clr, {})
+            # Continuous persistence >= limit MUST stop!
+            stop3, _ = decide([alert], stage="RUNNING", grace_since=gs, now_mono=100.0 + limit)
+            self.assertEqual(stop3, "operational_fault:" + alert)
+
+        # 2. expired market in last plan: data-quality during rollover (<300s), escalates if stuck >=300s!
+        stop_e1, gs_e = decide(
+            [], stage="RUNNING", grace_since={}, now_mono=200.0,
+            data_quality_alerts=["expired market in last plan"],
+        )
+        self.assertIsNone(stop_e1)
+        stop_e2, gs_e = decide(
+            [], stage="RUNNING", grace_since=gs_e, now_mono=499.9,
+            data_quality_alerts=["expired market in last plan"],
+        )
+        self.assertIsNone(stop_e2)
+        stop_e3, _ = decide(
+            [], stage="RUNNING", grace_since=gs_e, now_mono=500.0,
+            data_quality_alerts=["expired market in last plan"],
+        )
+        self.assertEqual(stop_e3, "operational_fault:expired_market_unretired_sustained")
+
+        # 3. Real fatal faults MUST stop IMMEDIATELY (0s grace)
+        for fatal in [
+            "L1 session mismatch",
+            "disk warning",
+            "ingress rejection",
+            "endpoint blocked",
+            "L0 stopped",
+            "source halted polymarket",
+            "l0 heartbeat stale or clock jump",
+            "l1 heartbeat missing or corrupt",
+            "quality metrics corrupt",
+            "empty market selection",
+        ]:
+            stop_f, _ = decide([fatal], stage="RUNNING", grace_since={}, now_mono=100.0)
+            self.assertEqual(stop_f, "operational_fault:" + fatal, f"{fatal} must stop instantly")
+
+        # 4. Verify monitor.check() classifies rotation gap & invalid scout book as data_quality (preserved in raw alerts, engineering_live_ok=True, strict=False)
+        from m2 import monitor as m2_monitor
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "derived").mkdir()
+            now = time.time_ns()
+            ok = dict(numerator=100, denominator=100, failed=0)
+            atomic(
+                root / "l0.json",
+                dict(
+                    utc_ns=now, session="s_q", phase="running", failure=None,
+                    selected=8, planned_tokens=16, expired=2, queued=0, queued_bytes=0,
+                    alerts=[
+                        "rotation gap: unconfirmed target before retiring expired IDs",
+                        "invalid scout book",
+                    ],
+                    stats=dict(received=50, committed=50, rejected=0),
+                ),
+            )
+            atomic(
+                root / "derived" / "l1.json",
+                dict(
+                    utc_ns=now, session="s_q", seq=50, planned_tokens=16,
+                    missing_snapshots=0, pending_snapshots=0, polluted=0, resync=[],
+                    strict_events=ok, quote_checks=ok,
+                    rest_checks=dict(numerator=10, denominator=10, failed=0),
+                    grades={}, backlog=dict(queued=0, queued_bytes=0),
+                ),
+            )
+            rep = m2_monitor.check(root, now + 1000)
+            self.assertTrue(rep["engineering_live_ok"], rep)
+            self.assertEqual(rep["operational_alerts"], [])
+            self.assertFalse(rep["STRICT_RESEARCH_READY"])
+            for expected_dq in (
+                "expired market in last plan",
+                "rotation gap: unconfirmed target before retiring expired IDs",
+                "invalid scout book",
+            ):
+                self.assertIn(expected_dq, rep["alerts"])
+                self.assertIn(expected_dq, rep["data_quality_alerts"])
+
+        # 5. Verify Runtime.clear_alert() clears active_errors while preserving recent_alerts history
+        from m2.service import Runtime
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with Recorder(root / "raw") as rec:
+                import asyncio
+                rt = Runtime(rec, root, dict(reserve_bytes=30 * GiB), asyncio.Event())
+                rt.alert("queue >=80%")
+                self.assertIn("queue >=80%", rt.active_errors)
+                self.assertIn("queue >=80%", rt.errors)
+                rt.clear_alert("queue >=80%")
+                self.assertNotIn("queue >=80%", rt.active_errors)
+                self.assertIn("queue >=80%", rt.errors)
+
 
 if __name__ == "__main__":
     unittest.main()

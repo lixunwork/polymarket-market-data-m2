@@ -184,6 +184,12 @@ QUALITY_ALERTS = frozenset(
         # data-quality signal, not a runtime fault, and must not stop the
         # recorder (2026-12-14 6h trial halted at 16 min on this alert).
         "expired market in last plan",
+        # Handover rotation gap (new target snapshot unconfirmed before retiring
+        # expired IDs) is a coverage/quality signal, not a fatal L0/L1 crash.
+        "rotation gap: unconfirmed target before retiring expired IDs",
+        # Non-core scout probe parse error does not affect core-16 recording
+        # integrity; keep visible in raw & data_quality alerts.
+        "invalid scout book",
     }
 )
 
