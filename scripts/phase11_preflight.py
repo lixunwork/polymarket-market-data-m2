@@ -27,7 +27,7 @@ from m2.readiness import GiB
 from m2.service import atomic
 
 POLY_WS_URL = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
-POLY_REST_URL = "https://gamma-api.polymarket.com/markets?limit=1"
+POLY_REST_URL = "https://gamma-api.polymarket.com/markets/keyset?limit=1"
 MIN_FREE_BYTES = 36 * GiB
 HARD_RESERVE_BYTES = 30 * GiB
 
@@ -42,24 +42,31 @@ def _run_cmd(cmd, timeout=8):
         return -1, "", str(exc)
 
 
-def _check_ws_sync(url, timeout=8):
+def _check_ws_sync(url, timeout=12):
     async def probe():
         from websockets.asyncio.client import connect
 
         async with connect(url, open_timeout=timeout, close_timeout=2, proxy=True) as ws:
+            # Polymarket WS expects a valid market subscription frame before PING.
+            await ws.send(json.dumps({"assets_ids": [], "type": "market"}))
             await ws.send("PING")
             try:
-                msg = await asyncio.wait_for(ws.recv(), timeout=4)
+                msg = await asyncio.wait_for(ws.recv(), timeout=5)
                 return True, f"connected, recv={str(msg)[:40]}"
             except TimeoutError:
-                return True, "connected (handshake ok, no immediate pong)"
+                return True, "connected (handshake + subscription frame ok)"
 
     return asyncio.run(probe())
 
 
-def _check_rest_sync(url, timeout=8):
+def _check_rest_sync(url, timeout=12):
     req = urllib.request.Request(
-        url, headers={"User-Agent": "m2-phase11-preflight/1.0"}
+        url,
+        headers={
+            "Accept-Encoding": "identity",
+            "Accept": "application/json",
+            "User-Agent": "M2-isolated-probe/0.1",
+        },
     )
     t0 = time.monotonic()
     with urllib.request.urlopen(req, timeout=timeout) as resp:
