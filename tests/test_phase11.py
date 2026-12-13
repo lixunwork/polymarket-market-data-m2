@@ -521,6 +521,37 @@ class Phase11(unittest.TestCase):
             self.assertFalse(summary["trial_success"])
             self.assertEqual(summary["exit_code"], 1)
 
+    def test_l1_lag_requires_sustained_grace_but_session_mismatch_is_instant(self):
+        decide = phase11_run_6h_trial.operational_stop_decision
+        grace = phase11_run_6h_trial.L1_LAG_GRACE_SECONDS
+        # Transient lag spike (2026-12-14 rollover burst) must not stop.
+        stop, since = decide(["L1 lag"], stage="RUNNING", lag_since_mono=None, now_mono=100.0)
+        self.assertIsNone(stop)
+        self.assertEqual(since, 100.0)
+        stop, since = decide(["L1 lag"], stage="RUNNING", lag_since_mono=since, now_mono=100.0 + grace - 1)
+        self.assertIsNone(stop)
+        # Clearing resets the timer; a later spike starts a fresh episode.
+        stop, since = decide([], stage="RUNNING", lag_since_mono=since, now_mono=200.0)
+        self.assertIsNone(stop)
+        self.assertIsNone(since)
+        # Sustained lag at/after grace stops.
+        stop, since = decide(["L1 lag"], stage="RUNNING", lag_since_mono=300.0, now_mono=300.0 + grace)
+        self.assertEqual(stop, "operational_fault:L1 lag")
+        # Session mismatch and other faults stop immediately, even with lag.
+        for alerts in (["L1 session mismatch"], ["L1 lag", "disk warning"]):
+            stop, _ = decide(alerts, stage="RUNNING", lag_since_mono=100.0, now_mono=101.0)
+            self.assertTrue(stop.startswith("operational_fault:"))
+            self.assertNotEqual(stop, "operational_fault:L1 lag")
+        # Startup transients still tolerated; lag grace applies in startup too.
+        stop, since = decide(
+            ["empty market selection", "L1 lag"],
+            stage="MARKET_INITIALIZING",
+            lag_since_mono=None,
+            now_mono=50.0,
+        )
+        self.assertIsNone(stop)
+        self.assertEqual(since, 50.0)
+
     def test_runner_l1_drain_timeout_and_forced_child_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
             w = Path(tmp)

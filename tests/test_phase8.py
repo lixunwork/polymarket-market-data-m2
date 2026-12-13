@@ -80,7 +80,7 @@ class Phase8(unittest.TestCase):
             self.assertFalse(r["strict_release"])
             self.assertIn("strict_events below minimum", r["data_alerts"])
             self.assertEqual(
-                "L1 lag or session mismatch" in r["operational_alerts"], n == 1
+                "L1 lag" in r["operational_alerts"], n == 1
             )
         self.assertFalse(check(d, t + 15_000_000_000)["engineering_live_ok"])
 

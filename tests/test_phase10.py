@@ -113,7 +113,7 @@ class Phase10(unittest.TestCase):
                 l0_phase="running",
                 l0_committed=50000,
                 l1_seq=1000,
-                alerts=["L1 lag or session mismatch", "disk warning"],
+                alerts=["L1 lag", "disk warning"],
             ),
             dict(
                 utc_ns=t0 + 26_000_000_000,
@@ -124,7 +124,7 @@ class Phase10(unittest.TestCase):
             ),
         ]
         sem_fault = evaluate_alert_semantics(logs_fault, l0_ok, clean_stop=True)
-        self.assertIn("L1 lag or session mismatch", sem_fault["operational_faults"])
+        self.assertIn("L1 lag", sem_fault["operational_faults"])
         self.assertIn("disk warning", sem_fault["operational_faults"])
         self.assertFalse(sem_fault["operational_alerts_clear"])
         self.assertFalse(sem_fault["all_alerts_clear"])
@@ -332,8 +332,8 @@ class Phase10(unittest.TestCase):
             ),
         )
         r_lag = check(d, t)
-        self.assertIn("L1 lag or session mismatch", r_lag["alerts"])
-        self.assertIn("L1 lag or session mismatch", r_lag["operational_alerts"])
+        self.assertIn("L1 lag", r_lag["alerts"])
+        self.assertIn("L1 lag", r_lag["operational_alerts"])
         self.assertFalse(r_lag["engineering_live_ok"])
 
         # 7. Active C-grade data quality alert -> data_quality_alerts only, engineering_live_ok=True, STRICT_RESEARCH_READY=False

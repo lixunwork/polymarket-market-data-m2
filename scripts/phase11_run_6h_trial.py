@@ -47,6 +47,37 @@ STARTUP_TRANSIENT_ALERTS = frozenset(
     }
 )
 
+# "L1 lag" is an instantaneous backlog reading (committed - processed > 20000),
+# not proof L1 is stuck: on 2026-12-14 a market-rollover burst pushed lag to
+# 26000 for one health sample and L1 drained it in ~8s, yet the single-sample
+# rule killed the 6h trial at 810s. Lag must persist continuously for this
+# long before it stops the trial; every other operational fault (including
+# "L1 session mismatch") still stops immediately. Lag episodes remain visible
+# in health/monitor logs and are counted in the trial summary.
+L1_LAG_GRACE_SECONDS = 60.0
+L1_LAG_ALERT = "L1 lag"
+
+
+def operational_stop_decision(op_alerts, *, stage, lag_since_mono, now_mono):
+    """Return (stop_reason_or_None, new_lag_since_mono) for one health sample."""
+    lag_present = L1_LAG_ALERT in op_alerts
+    hard_faults = [
+        al
+        for al in op_alerts
+        if al != L1_LAG_ALERT
+        and (stage == "RUNNING" or al not in STARTUP_TRANSIENT_ALERTS)
+    ]
+    if hard_faults:
+        return "operational_fault:" + ",".join(hard_faults), (
+            lag_since_mono if lag_present else None
+        )
+    if lag_present:
+        since = lag_since_mono if lag_since_mono is not None else now_mono
+        if now_mono - since >= L1_LAG_GRACE_SECONDS:
+            return "operational_fault:" + L1_LAG_ALERT, since
+        return None, since
+    return None, None
+
 
 def validate_launch_gate(
     *,
@@ -171,6 +202,9 @@ def supervise_trial(
         dict(stage=stage, entered_utc_ns=stage_entered_utc_ns, duration_s=None)
     ]
     startup_raw_alerts_observed: list[str] = []
+    lag_since_mono = None
+    l1_lag_episodes = 0
+    l1_lag_max_sustained_seconds = 0.0
     running_entered_mono = None
     running_started_at = None
     running_ended_mono = None
@@ -253,6 +287,26 @@ def supervise_trial(
                     stop_reason = f"l0_failure:{l0_state['failure']}"
                     break
 
+                # Operational faults stop immediately, except "L1 lag" which
+                # must persist for L1_LAG_GRACE_SECONDS (see helper above).
+                now_mono = time.monotonic()
+                prev_lag_since = lag_since_mono
+                fault_stop, lag_since_mono = operational_stop_decision(
+                    op_alerts,
+                    stage=stage,
+                    lag_since_mono=lag_since_mono,
+                    now_mono=now_mono,
+                )
+                if prev_lag_since is None and lag_since_mono is not None:
+                    l1_lag_episodes += 1
+                if lag_since_mono is not None:
+                    l1_lag_max_sustained_seconds = max(
+                        l1_lag_max_sustained_seconds, now_mono - lag_since_mono
+                    )
+                if fault_stop:
+                    stop_reason = fault_stop
+                    break
+
                 # Preserve all raw alerts observed during startup without discarding
                 if stage != "RUNNING":
                     for al in health.get("alerts") or []:
@@ -261,13 +315,6 @@ def supervise_trial(
                     for al in op_alerts:
                         if al not in startup_raw_alerts_observed:
                             startup_raw_alerts_observed.append(al)
-                    # Non-transient operational faults ALWAYS trigger immediate stop!
-                    hard_faults = [
-                        al for al in op_alerts if al not in STARTUP_TRANSIENT_ALERTS
-                    ]
-                    if hard_faults:
-                        stop_reason = "operational_fault:" + ",".join(hard_faults)
-                        break
 
                     # Advance through initialization stages sequentially (fail-closed on timeout)
                     if stage == "MARKET_INITIALIZING":
@@ -306,11 +353,8 @@ def supervise_trial(
                         elif time.monotonic() - stage_entered_mono > l1_init_timeout:
                             stop_reason = "startup_timeout_L1_INITIALIZING"
                             break
-                else:
-                    # RUNNING: full strict operational fault enforcement
-                    if op_alerts:
-                        stop_reason = "operational_fault:" + ",".join(op_alerts)
-                        break
+                # RUNNING: operational faults already enforced above
+                # (instant, except sustained-lag grace).
 
                 sleep_s = min(poll_interval, 0.25) if stage != "RUNNING" else poll_interval
                 time.sleep(sleep_s)
@@ -424,6 +468,9 @@ def supervise_trial(
         configured_duration_seconds=duration_seconds,
         startup_stages=startup_stages,
         startup_raw_alerts_observed=startup_raw_alerts_observed,
+        l1_lag_episodes=l1_lag_episodes,
+        l1_lag_max_sustained_seconds=round(l1_lag_max_sustained_seconds, 3),
+        l1_lag_grace_seconds=L1_LAG_GRACE_SECONDS,
         l0_exit=l0_exit,
         l1_exit=l1_exit,
         m2_monitor_exit=mon_exit,
