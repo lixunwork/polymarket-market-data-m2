@@ -759,6 +759,70 @@ class Phase11(unittest.TestCase):
             self.assertIn("prior_uncommitted_transactions", r_open["critical_failures"])
             self.assertIn("manifest_state", r_open["critical_failures"])
             self.assertEqual(r_open["checks"]["manifest_state"]["detail"]["active_sessions"], 1)
+            self.assertEqual(r_open["checks"]["manifest_state"]["detail"]["open_sessions"], 1)
+
+            # 6. FAILED historical session -> FAIL (with count & session_id)
+            raw_fail = _make_clean_raw(w / "failed")
+            with closing(sqlite3.connect(raw_fail / "manifest.sqlite")) as db:
+                fail_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute("update sessions set state='FAILED', reason='disk safety reserve'")
+                db.commit()
+            r_fail = _pf(raw_fail, w / "t_fail")
+            self.assertFalse(r_fail["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_fail["critical_failures"])
+            d_fail = r_fail["checks"]["manifest_state"]["detail"]
+            self.assertFalse(d_fail["all_sessions_closed"])
+            self.assertEqual(d_fail["failed_sessions"], 1)
+            self.assertEqual(d_fail["failed_session_ids"], [fail_sid])
+
+            # 7. INTERRUPTED historical session -> FAIL (with count, session_id & crash_tail_unknown)
+            raw_int = _make_clean_raw(w / "interrupted")
+            with closing(sqlite3.connect(raw_int / "manifest.sqlite")) as db:
+                int_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute("update sessions set state='INTERRUPTED', reason='recovered crash'")
+                db.commit()
+            r_int = _pf(raw_int, w / "t_int")
+            self.assertFalse(r_int["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_int["critical_failures"])
+            d_int = r_int["checks"]["manifest_state"]["detail"]
+            self.assertFalse(d_int["all_sessions_closed"])
+            self.assertEqual(d_int["interrupted_sessions"], 1)
+            self.assertEqual(d_int["interrupted_session_ids"], [int_sid])
+            self.assertEqual(d_int["crash_tail_unknown_session_ids"], [int_sid])
+
+            # 8. INTERRUPTED with non-zero known_received_tail_not_indexed -> FAIL
+            raw_tail = _make_clean_raw(w / "interrupted_tail")
+            with closing(sqlite3.connect(raw_tail / "manifest.sqlite")) as db:
+                tail_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute(
+                    "update sessions set state='INTERRUPTED', last_received_seq=10, reason='crash tail'"
+                )
+                db.commit()
+            r_tail = _pf(raw_tail, w / "t_tail")
+            self.assertFalse(r_tail["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_tail["critical_failures"])
+            d_tail = r_tail["checks"]["manifest_state"]["detail"]
+            self.assertEqual(d_tail["interrupted_sessions"], 1)
+            self.assertEqual(len(d_tail["sessions_with_unindexed_tail"]), 1)
+            self.assertEqual(d_tail["sessions_with_unindexed_tail"][0]["session_id"], tail_sid)
+            self.assertEqual(
+                d_tail["sessions_with_unindexed_tail"][0]["known_received_tail_not_indexed"],
+                9,
+            )
+
+            # 9. CLOSED session with non-zero known_received_tail_not_indexed -> FAIL
+            raw_ctail = _make_clean_raw(w / "closed_tail")
+            with closing(sqlite3.connect(raw_ctail / "manifest.sqlite")) as db:
+                ctail_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute("update sessions set last_received_seq=5")
+                db.commit()
+            r_ctail = _pf(raw_ctail, w / "t_ctail")
+            self.assertFalse(r_ctail["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_ctail["critical_failures"])
+            self.assertEqual(
+                r_ctail["checks"]["manifest_state"]["detail"]["sessions_with_unindexed_tail"][0]["session_id"],
+                ctail_sid,
+            )
 
     def test_audit_6h_all_9_counterexamples_never_pass(self):
         import sqlite3

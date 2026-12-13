@@ -341,6 +341,36 @@ def run_preflight(
             dup_final_partial = aud.get("duplicate_final_and_partial", [])
             quarantined = aud.get("quarantined_segments", [])
             active_sessions = int(aud.get("active_sessions", 0) or 0)
+            sessions = list(aud.get("sessions", []))
+            open_session_ids = [
+                s["session_id"] for s in sessions if s.get("state") == "OPEN"
+            ]
+            failed_session_ids = [
+                s["session_id"] for s in sessions if s.get("state") == "FAILED"
+            ]
+            interrupted_session_ids = [
+                s["session_id"] for s in sessions if s.get("state") == "INTERRUPTED"
+            ]
+            other_non_closed_ids = [
+                s["session_id"]
+                for s in sessions
+                if s.get("state") not in ("CLOSED", "OPEN", "FAILED", "INTERRUPTED")
+            ]
+            crash_tail_unknown_ids = [
+                s["session_id"] for s in sessions if s.get("crash_tail_unknown")
+            ]
+            unindexed_tail_sessions = [
+                dict(
+                    session_id=s["session_id"],
+                    state=s.get("state"),
+                    known_received_tail_not_indexed=s.get("known_received_tail_not_indexed"),
+                )
+                for s in sessions
+                if (s.get("known_received_tail_not_indexed") or 0) > 0
+            ]
+            all_sessions_closed = bool(sessions) and all(
+                s.get("state") == "CLOSED" for s in sessions
+            )
             structural_ok = (
                 not aud.get("issues")
                 and aud.get("hash_checks", {}).get("failed", 0) == 0
@@ -351,6 +381,13 @@ def run_preflight(
                 and cov.get("unindexed_or_not_committed", 0) == 0
                 and cov.get("numerator") == cov.get("denominator")
                 and active_sessions == 0
+                and all_sessions_closed
+                and not open_session_ids
+                and not failed_session_ids
+                and not interrupted_session_ids
+                and not other_non_closed_ids
+                and not crash_tail_unknown_ids
+                and not unindexed_tail_sessions
             )
             record(
                 "manifest_state",
@@ -360,7 +397,19 @@ def run_preflight(
                     sha256_note="full_verify=False; all committed segment SHA256 hashes remain unchecked (structural check only)",
                     issues=len(aud.get("issues", [])),
                     manifest_committed=aud.get("manifest_committed", 0),
+                    total_sessions=len(sessions),
+                    all_sessions_closed=all_sessions_closed,
                     active_sessions=active_sessions,
+                    open_sessions=len(open_session_ids),
+                    open_session_ids=open_session_ids,
+                    failed_sessions=len(failed_session_ids),
+                    failed_session_ids=failed_session_ids,
+                    interrupted_sessions=len(interrupted_session_ids),
+                    interrupted_session_ids=interrupted_session_ids,
+                    other_non_closed_session_ids=other_non_closed_ids,
+                    crash_tail_unknown_sessions=len(crash_tail_unknown_ids),
+                    crash_tail_unknown_session_ids=crash_tail_unknown_ids,
+                    sessions_with_unindexed_tail=unindexed_tail_sessions,
                     missing_committed_files=missing_committed,
                     unresolved_unindexed_artifacts=unresolved_unindexed,
                     duplicate_final_and_partial=dup_final_partial,
