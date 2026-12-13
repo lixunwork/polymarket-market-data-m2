@@ -19,6 +19,7 @@ from .admission import Intervals, mirror, admission
 from . import checkpoint, timing
 from .recorder import boot_id
 from .trust import Trust, daily
+from concurrent.futures import ThreadPoolExecutor
 from . import l1perf
 from .l1perf import clock
 from .codec import pack, unpack
@@ -165,6 +166,7 @@ class Processor:
         self.checks = []
         self.example = {}
         self.requests = set()
+        self.repair_clock=0
         self.waiting = {}
         self.boot = None
 
@@ -253,11 +255,9 @@ class Processor:
             return []
         try:
             events = self.poly.events
-            if events is None or any(
-                not isinstance(e, dict)
-                or e.get("event_type") not in ("price_change", "book")
-                for e in events
-            ):
+            if events is None or any(isinstance(e,dict) and e.get("event_type") in
+                                     ("last_trade_price","tick_size_change","market_resolved")
+                                     for e in events):
                 data = json.loads(p)
                 events = data if isinstance(data, list) else [data]
             times = []
@@ -383,6 +383,7 @@ class Processor:
             return []
 
     def apply(self, h, p, row):
+        request = json.loads(p) if h["stream_type"] in ("subscription_attempt","unsubscribe_attempt") else None
         start = time.monotonic_ns()
         source, kind, conn = h["source"], h["stream_type"], h["connection_id"]
         now = h["recv_mono_ns"]
@@ -444,7 +445,7 @@ class Processor:
         ):
             self.count[source + "_" + kind] += 1
             if kind == "subscription_attempt":
-                self.count["requested"] += len(json.loads(p)["assets_ids"])
+                self.count["requested"] += len(request["assets_ids"])
             if kind == "disconnect":
                 self.requests.discard(conn)
                 self.confirmed = {pair for pair in self.confirmed if pair[0] != conn}
@@ -462,15 +463,18 @@ class Processor:
             )
         if source == "polymarket":
             if kind in ("subscription_attempt", "unsubscribe_attempt"):
-                self.trust.cut(kind, source, conn, set(json.loads(p)["assets_ids"]))
+                self.trust.cut(kind, source, conn, set(request["assets_ids"]))
             if (
                 kind == "ws_message"
                 and h["frame_seq"] != self.poly.frames.get((self.session, conn), 0) + 1
             ):
                 self.trust.cut("local frame sequence gap", source, conn)
         tick = clock()
-        ok = self.poly.apply(h, p)
-        self.perf["decode_book_ns"] += clock() - tick
+        ok = self.poly.apply(h, p, request)
+        elapsed = clock()-tick
+        self.perf["decode_book_ns"] += elapsed
+        self.perf["ws_parse_ns"] += self.poly.parse_ns
+        self.perf["apply_check_ns"] += elapsed-self.poly.parse_ns
         for conflict in self.poly.conflicts:
             self.trust.quarantine(h, conflict)
         if self.poly.last_check:
@@ -488,7 +492,7 @@ class Processor:
                     )
                     self.requests.add(self.poly.books[check["token"]].connection[1])
         if source == "polymarket" and kind == "subscription_attempt":
-            req = json.loads(p)
+            req = request
             self.trust.bump("requested_tokens", len(req["assets_ids"]))
             added = set(req["assets_ids"])
             if req.get("operation") == "subscribe" and conn in self.waiting:
@@ -498,12 +502,13 @@ class Processor:
                 self.waiting[conn] = (now, added)
             self.confirmed.difference_update({(conn, t) for t in added})
         if source == "polymarket" and kind == "unsubscribe_attempt":
-            removed = set(json.loads(p)["assets_ids"])
+            removed = set(request["assets_ids"])
             self.confirmed.difference_update({(conn, t) for t in removed})
             if conn in self.waiting:
                 self.waiting[conn][1].difference_update(removed)
         if source == "polymarket" and kind == "disconnect":
             self.waiting.pop(conn, None)
+        self.repair_clock=now
         for key, (since, pending) in self.waiting.items():
             if pending and now - since > 15_000_000_000:
                 self.requests.add(key)
@@ -663,19 +668,22 @@ class Processor:
             )
         self.count["records"] += 1
 
-    def segment(self, root, row):
+    def segment(self, root, row, ready=None):
         if row["status"] != "COMMITTED":
             raise ValueError("noncommitted segment")
         path = _segment_path(root / "segments", row["filename"])
         self.perf.clear()
         start = clock()
         with self.db:
-            for h, p in l1perf.records(path, row, self.perf):
+            for h, p in l1perf.records(path, row, self.perf, ready):
                 self.apply(h, p, row)
             tick = clock()
             self.trust.flush(row)
             timing.save(self, row)
+            t = clock()
+            self.perf["trust_timing_ns"] = t-tick
             checkpoint.save(self, row)
+            self.perf["restart_ns"] = clock()-t
             self.db.execute(
                 "INSERT OR IGNORE INTO done VALUES(?,?,?,?)",
                 (row["segment_id"], row["sha256"], row["session_id"], row["last_seq"]),
@@ -731,9 +739,35 @@ class Processor:
         )
 
 
+def repair_hints(p):
+    """Target only damaged active tokens. Never reset a pending fresh request early."""
+    result = {}
+    for (session,conn),assets in p.poly.subscriptions.items():
+        if session!=p.session:
+            continue
+        since,pending=p.waiting.get(conn,(None,set()))
+        ids=set()
+        for t in assets:
+            if t in pending:
+                if p.last is not None and conn in p.requests and since is not None and p.repair_clock-since>15_000_000_000:
+                    ids.add(t)
+                continue
+            b=p.poly.books.get(t)
+            if not b or b.connection!=(session,conn):
+                continue
+            r=p.trust.live.get(("polymarket",conn,t))
+            if b.state=="POLLUTED" or (b.state=="SYNCING" and b.bids and b.asks and r
+                    and r[9]=="C" and r[10]=="fresh snapshot required"):
+                ids.add(t)
+        if ids:
+            result[conn]=sorted(ids)
+    return result
+
+
 def process(raw, out, follow=False, stop=lambda: False, compact=False):
     out.mkdir(parents=True, exist_ok=True)
     with (
+        ThreadPoolExecutor(max_workers=1) as prefetch,
         open(out / "l1.lock", "a") as lock,
         contextlib.closing(sqlite3.connect(out / "l1.sqlite")) as db,
     ):
@@ -764,16 +798,25 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 raise FileNotFoundError(raw)
             with contextlib.closing(manifest_read(raw)) as m:
                 rows = m.execute(
-                    "SELECT rowid,* FROM segments WHERE rowid>? ORDER BY rowid LIMIT 32",
-                    (last,),
+                    "SELECT rowid,* FROM segments WHERE rowid>? ORDER BY rowid LIMIT ?",
+                    (last, 4 if follow else 32),
                 ).fetchall()
-            for row in rows:
+            ready = None
+            for i,row in enumerate(rows):
                 if row["status"] == "PREPARED" and follow:
                     time.sleep(0.1)
                     break
                 if shutil.disk_usage(out).free < 30 * 1024**3 + 64 * 1024**2:
                     raise OSError("L1 disk safety reserve")
-                p.segment(raw, row)
+                # Parallel read/hash/decompression of at most one future immutable
+                # segment. No writes, ledger state or mutable markets leave owner.
+                future = None
+                if i+1<len(rows) and rows[i+1]["status"]=="COMMITTED":
+                    nxt = rows[i+1]
+                    future = prefetch.submit(l1perf.prepare,
+                        _segment_path(raw/"segments",nxt["filename"]), nxt)
+                p.segment(raw, row, ready)
+                ready = future
                 last = row["rowid"]
                 if follow or (out / ".profile").exists():
                     with contextlib.closing(manifest_read(raw)) as snapshot:
@@ -790,15 +833,8 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 last_daily = time.monotonic()
             if follow:
                 # An organically restored snapshot cancels stale refresh requests.
-                affected = {
-                    b.connection[1]
-                    for b in p.poly.books.values()
-                    if b.connection and b.state == "POLLUTED"
-                }
-                affected.update(
-                    conn for conn, (_, pending) in p.waiting.items() if pending
-                )
-                p.requests.intersection_update(affected)
+                repairs=repair_hints(p)
+                p.requests.intersection_update(repairs)
                 planned = {t for m in p.members.values() for t in m["outcomes"]}
                 acknowledged = {
                     t
@@ -811,21 +847,9 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                         resources(),
                         last=last,
                         backlog=p.backlog,
-                        damaged={
-                            c: sorted(
-                                t
-                                for t in assets
-                                if (
-                                    t in p.poly.books
-                                    and p.poly.books[t].state == "POLLUTED"
-                                    and p.poly.books[t].connection == (p.session, c)
-                                )
-                                or t in p.waiting.get(c, (None, ()))[1]
-                            )
-                            for (_, c), assets in p.poly.subscriptions.items()
-                        },
+                        damaged=repairs,
                         session=p.session,
-                        resync=sorted(p.requests),
+                        resync=sorted(repairs),
                         snapshots={
                             c: sorted(
                                 t for k, t in p.confirmed if k == c and t in assets
@@ -849,9 +873,8 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 )
             if not follow and len(rows) < 32:
                 break
-            if len(rows) < 32:
-                if not rows:
-                    time.sleep(0.08)
+            if not rows:
+                time.sleep(0.025 if follow else 0.08)
         atomic(
             out / "daily.json", dict(utc=daily(db), partial=True, strict_release=False)
         )

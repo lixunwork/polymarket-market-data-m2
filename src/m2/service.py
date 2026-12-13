@@ -77,6 +77,7 @@ class Runtime:
         self.blocked = set()
         self.fees = {}
         self.errors = []
+        self.active_errors = set()
         self.refresh = set()
         self.damage = {}
         self.preview = {}
@@ -92,6 +93,7 @@ class Runtime:
     def alert(self, msg):
         logging.error("%s", msg)
         self.errors = (self.errors + [msg])[-10:]
+        self.active_errors.add(msg)
         self.record("alert", {"message": msg})
 
     async def pause(self, n):
@@ -129,7 +131,7 @@ class Runtime:
                 # Never tear down a healthy group for a single leg.
                 wanted = set(spec[2]["assets_ids"])
                 bad = wanted.intersection(self.damage.get(conn, ()))
-                self.reset_at = {k: t for k, t in self.reset_at.items() if now - t < 12}
+                self.reset_at = {k: t for k, t in self.reset_at.items() if now - t < (5 if self.cfg.get("repair_two_sided") else 12)}
                 ids = {t for t in bad if t not in self.reset_at}
                 if ids:
                     self.refresh.discard(conn)
@@ -385,6 +387,13 @@ class Runtime:
                 self.record("membership", change)
         self.members = new
         self.selection = result
+        if (not result["missing_core"] and result.get("fetch_complete_within_limit") is True
+              and new and all(m["close_ns"]>time.time_ns() for m in new.values())):
+            for msg in sorted(self.active_errors.intersection({
+                "discovery incomplete","core shard missing, retaining previous plan",
+                "incomplete discovery, no silent removal of existing group"})):
+                self.record("alert_resolved",dict(message=msg,plan=result["plan"]["plan_id"]))
+                self.active_errors.remove(msg)
         self.watch = result["scouts"]
         self.scout.prune(self.watch)
         self.fees = {t: f for t, f in self.fees.items() if t in self.tokens()}
@@ -582,7 +591,8 @@ class Runtime:
             queued=self.rec.q.qsize(),
             queued_bytes=self.rec.pending_bytes,
             free=free,
-            alerts=self.errors,
+            alerts=sorted(self.active_errors),
+            recent_alerts=self.errors,
             blocked=sorted(self.blocked),
             selected=len(self.members),
             expired=sum(m["close_ns"] <= time.time_ns() for m in self.members.values()),

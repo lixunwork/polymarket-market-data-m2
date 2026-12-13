@@ -71,7 +71,23 @@ def check(root, now):
             alerts.append("quality metrics corrupt")
     if shutil.disk_usage(root).free < 36 * 1024**3:
         alerts.append("disk warning")
-    return dict(utc_ns=now, alerts=alerts, ok=not alerts, strict_release=False)
+    # Original alerts and thresholds are retained. Strict admission needs
+    # full-run evidence, which a heartbeat alone can never supply.
+    quality = {"C events observed","quote_checks below minimum","strict_events below minimum",
+               "quote_checks no evidence","strict_events no evidence","no aligned full depth",
+               "full depth mismatch","polluted or resync pending","snapshot pending",
+               "planned tokens without confirmed snapshots"}
+    operational=[x for x in alerts if x not in quality]
+    if not a.get("session") or not b.get("session") or not b.get("seq"):
+        operational.append("session or progress unverified")
+    return dict(utc_ns=now, alerts=alerts, ok=not alerts, strict_release=False,
+                scope="heartbeat_only", operational_alerts=operational,
+                data_alerts=[x for x in alerts if x in quality],
+                engineering_live_ok=not operational,
+                session=a.get("session"),l0_committed=a.get("stats",{}).get("committed"),
+                l1_seq=b.get("seq"),backlog=b.get("backlog",{}),
+                recent_alerts=a.get("recent_alerts",[]),
+                release_evaluation="scripts/phase8_review.py after verified stop")
 
 
 def main():

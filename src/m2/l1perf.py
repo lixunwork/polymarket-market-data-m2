@@ -10,7 +10,8 @@ from .admission import mirror
 clock = time.monotonic_ns
 
 
-def records(path, row, stats):
+def prepare(path, row):
+    stats = Counter()
     t = clock()
     st = _regular(path)
     if st.st_size != row["size_bytes"] or st.st_size > MAX_STORED:
@@ -33,6 +34,12 @@ def records(path, row, stats):
     ):
         raise ValueError("segment codec")
     stats["decompress_ns"] += clock() - t
+    return data,stats
+
+
+def records(path, row, stats, ready=None):
+    data, timings = ready.result() if ready else prepare(path,row)
+    stats.update(timings)
     n = 0
     t = clock()
     for h, p in _parse_records(io.BytesIO(data)):
