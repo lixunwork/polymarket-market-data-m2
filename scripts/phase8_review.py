@@ -78,10 +78,20 @@ def assess(src, dest, summary, groups, guard, tests):
     g = load(guard)
     # A scheduled stop may produce additional heartbeat alerts while isolation
     # audits the stopped database. Preserve these separately, never backfill.
-    active = [x for x in logs if x["utc_ns"] < l0["utc_ns"]]
+    drain = [x for x in logs if x.get("l0_phase") == "stopping"]
+    active = [
+        x
+        for x in logs
+        if x["utc_ns"] < l0["utc_ns"] and x.get("l0_phase") != "stopping"
+    ]
     terminal = [x for x in logs if x["utc_ns"] >= l0["utc_ns"]]
     monitor_ok = (
         bool(active)
+        and all(
+            x.get("operational_alerts") == ["L0 stopping"]
+            and active[-1]["utc_ns"] < x["utc_ns"] < l0["utc_ns"]
+            for x in drain
+        )
         and all("L0 stopped" not in x["alerts"] for x in active)
         and all(
             "L0 stopped" in x["alerts"] and x["l1_seq"] == x["l0_committed"]

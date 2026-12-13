@@ -470,6 +470,8 @@ class Runtime:
             cursor = None
             ok = bool(core)
             for _ in range(self.cfg["pages"]):
+                if self.stop.is_set():
+                    return
                 page = await self.get(page_url(self.cfg["page_size"], cursor))
                 if not page:
                     ok = False
@@ -598,9 +600,12 @@ class Runtime:
                 or self.rec.pending_bytes >= 0.8 * self.rec.q_limit
             ):
                 self.alert("queue >=80%")
+        if phase == "stopping" and free < self.cfg["reserve_bytes"] + 128 * 1024**2:
+            self.rec.fail("disk safety reserve")
         result = dict(
             resources(),
             phase=phase,
+            stopping_since_ns=getattr(self, "stopping_since_ns", None),
             stats=dict(self.rec.stats),
             capacity=self.rec.q.maxsize,
             byte_capacity=self.rec.q_limit,
@@ -651,8 +656,22 @@ class Runtime:
             raise
         finally:
             self.stop.set()
-            results = await asyncio.gather(*tasks, return_exceptions=True)
-            await self.retire(list(self.feeds))
+            # Stop accepting new WS work before waiting for outstanding REST.
+            # Keep watchdog visibility without pretending that recording continues.
+            self.stopping_since_ns = time.time_ns()
+            for flag, _ in self.feeds.values():
+                flag.set()
+
+            async def finish():
+                results = await asyncio.gather(*tasks, return_exceptions=True)
+                await self.retire(list(self.feeds))
+                return results
+
+            drain = asyncio.create_task(finish())
+            while not drain.done():
+                self.health("stopping")
+                await asyncio.wait({drain}, timeout=1)
+            results = await drain
             for cid, m in {**self.members, **self.preview}.items():
                 self.record(
                     "membership",

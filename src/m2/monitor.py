@@ -30,7 +30,12 @@ def check(root, now):
     a = status.get("l0", {})
     b = status.get("l1", {})
     if a:
-        if a.get("failure") or a.get("phase") != "running":
+        if a.get("phase") == "stopping" and not a.get("failure"):
+            alerts.append("L0 stopping")
+            start = a.get("stopping_since_ns")
+            if type(start) != int or not 0 <= now - start < 15e9:
+                alerts.append("shutdown stalled or clock jump")
+        elif a.get("failure") or a.get("phase") != "running":
             alerts.append("L0 stopped")
         if a.get("blocked"):
             alerts.append("endpoint blocked")
@@ -112,6 +117,7 @@ def check(root, now):
         operational_alerts=operational,
         data_alerts=[x for x in alerts if x in quality],
         engineering_live_ok=not operational,
+        l0_phase=a.get("phase"),
         session=a.get("session"),
         l0_committed=a.get("stats", {}).get("committed"),
         l1_seq=b.get("seq"),

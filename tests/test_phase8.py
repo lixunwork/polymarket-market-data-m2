@@ -212,3 +212,35 @@ class Phase8(unittest.TestCase):
         self.assertFalse(r["ENGINEERING_TRIAL_READY"])
         self.assertFalse(r["STRICT_RESEARCH_READY"])
         self.assertFalse(r["strict_release"])
+
+    def test_slow_drain_keeps_heartbeat_and_reports_stall(self):
+        async def exercise():
+            f = self.f
+            stop = asyncio.Event()
+            with Recorder(f.raw) as r:
+                rt = Runtime(
+                    r, f.root, dict(f.cfg, binance=False, polymarket=False), stop
+                )
+                started = asyncio.Event()
+
+                async def pending():
+                    started.set()
+                    await stop.wait()
+                    await asyncio.sleep(16.2)
+
+                rt.clocks = pending
+                runner = asyncio.create_task(rt.run())
+                await started.wait()
+                stop.set()
+                await runner
+                last = json.loads((f.root / "l0.json").read_bytes())
+                info = check(f.root, time.time_ns())
+                self.assertEqual(last["phase"], "stopping")
+                self.assertGreater(last["utc_ns"] - last["stopping_since_ns"], 14e9)
+                self.assertNotIn("l0 heartbeat stale or clock jump", info["alerts"])
+                self.assertIn("shutdown stalled or clock jump", info["alerts"])
+                self.assertIn("L0 stopping", info["alerts"])
+                self.assertFalse(info["engineering_live_ok"])
+                self.assertFalse(info["STRICT_RESEARCH_READY"])
+
+        asyncio.run(exercise())
