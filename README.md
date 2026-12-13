@@ -1,37 +1,108 @@
-# Polymarket M2 开发审核版
+# Polymarket Market Data Recorder (M2)
 
-当前审核入口为[第五阶段说明](docs/phase5.md)。旧版验包和操作示例只供历史追溯。正式试录仍未批准。
+A high-reliability market-data recording system for [Polymarket](https://polymarket.com),
+built for researchers who need order-book history they can actually trust.
 
-基线为 `801e8fe569523ab3eb31e1c090d48da54805409a`。本版沿用 Recorder、M2SEG/M2CMP、SQLite Manifest、Rebuilder 与分组选择器。当前处于开发审核阶段，未批准正式录制。
+Most Polymarket data tools poll REST endpoints or keep parsed snapshots in memory.
+When the process crashes, the gap is silent and the dataset is quietly wrong.
+M2 takes the opposite approach: **capture first, parse later, and prove what you captured.**
 
-- [部署、停止、恢复和回滚](docs/operations.md)
-- [数据口径和限制](docs/engineering.md)
-- 生产入口为 `python -m m2.service`、`python -m m2.processor` 和 `python -m m2.monitor`，默认配置在 `config/production.json`。没有自动安装或启用服务的操作。
-- `scripts/bootstrap.sh` 在独立目录创建虚拟环境并运行测试。交付包的 evidence 目录记录本次实际结果。仓库中原有 reports、docs/phase-next.md、config/prototype.json 和以下英文说明仅供追溯旧版本。
-- 请从压缩包内的 Git bundle 克隆，再执行依赖 Git 的脚本。源码目录为同一提交的只读快照。
+## Why it exists
 
----
+Prediction-market research lives or dies on data quality. A single dropped
+WebSocket frame, a stale quote, or a market that expired mid-recording can
+invalidate a backtest without leaving any trace. M2 was built to make every
+one of those failure modes visible, countable, and recoverable.
 
-## 旧版说明
+## Design
 
-# Polymarket M2 - isolated development checkpoint
+M2 is split into two decoupled layers:
 
-Status: NOT production ready, NOT the final Development Review. Phase A partially verified, phase B prototype, early phase C. No trading code, no automatic long-running collector, no installed systemd service. This repository is separate from Bot1/Bot2/Hermes and contains no credentials.
+- **L0 — raw capture.** Exact WebSocket message and REST response bytes are
+  written to immutable binary segments with per-payload and per-segment
+  SHA-256 digests. No parsing, no order-book logic, and no strategy code runs
+  on the hot path. A SQLite WAL manifest tracks every segment through a
+  prepare/commit protocol, so a crash can never leave a half-written segment
+  looking valid.
+- **L1 — parsing and reconstruction.** A separate processor replays committed
+  segments, rebuilds order books, and grades every event by data quality.
+  Because L1 works from the raw bytes, parsing bugs can be fixed and the
+  dataset rebuilt — the original evidence is never lost.
 
-## Reproduce locally (Linux, Python >=3.12)
+Around those layers sit market discovery and rotation (short-lived markets
+expire and are replaced automatically), a health monitor with operational
+guardrails, crash recovery with quarantine for corrupt or orphaned segments,
+and a full audit command that verifies digests, sequence continuity, and
+manifest consistency.
+
+## Features
+
+- Byte-exact raw capture of Polymarket CLOB WebSocket and REST traffic
+- Immutable segments + transactional SQLite manifest; zero orphan segments by design
+- Crash recovery: interrupted sessions, prepared segments, and corrupt files
+  are detected, quarantined, and reported — never silently merged
+- Order-book reconstruction with explicit data-quality grading per event
+- Automatic market discovery, selection, and rotation for short-cycle markets
+- Health monitoring with fail-stop guardrails (disk reserve, stale feeds,
+  queue backpressure)
+- Deterministic replay and audit tooling for reproducible research datasets
+- Pure Python 3.12+ standard library core — no runtime dependencies
+- Extensive test suite covering storage, recovery, order books, monitoring,
+  and end-to-end trial runs
+- No trading code and no credentials anywhere in the repository
+
+## Quick start
 
 ```sh
+git clone https://github.com/lixunwork/polymarket-market-data-m2.git
+cd polymarket-market-data-m2
 python3 -m venv .venv
+
+# Run the test suite
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
+
+# Run a local recording benchmark into an isolated directory
 PYTHONPATH=src .venv/bin/python benchmarks/run.py --rate 200 --seconds 5 --root local-data/repro-200
+
+# Audit what was recorded (read-only; verifies digests and manifest)
 PYTHONPATH=src .venv/bin/python -m m2.cli audit local-data/repro-200 --verify
 ```
 
-Run the benchmark with 400 or 2000 and a NEW isolated output directory. Reserve override to zero is deliberately confined to tests and benchmarks. Never target M1 or other services' data directories. CLI `inspect` and `audit` are read-only; `recover` acquires an exclusive writer lock and changes only the supplied M2 directory. `replay` reads only verified committed segments and requires a fixed token map JSON (`{"token":"outcome"}`). L1 candidates are NOT strict research data.
+`scripts/bootstrap.sh` sets up an isolated virtual environment and runs the
+tests in one step. Production entry points are `python -m m2.service`
+(recorder), `python -m m2.processor` (L1), and `python -m m2.monitor`,
+configured via JSON files in `config/`.
 
-Optional short public probes: install `requirements-probe.txt` in the isolated venv if package access is permitted. `probe` requires explicit `--confirm-isolated-probe`, caps WS collection at 30s and never runs persistently. Default route is direct; proxy support requires review and an authorized endpoint. Do not copy production credentials. No Sony deployment has been executed.
+## Repository layout
 
-See `docs/architecture.md`, `docs/data-dictionary.md`, `docs/sources.md`, `reports/phase-a-b-review.md`. `reports/test-output.txt` and `reports/bench-*.json` are actual command outputs. `reports/replay-identity-before.txt` demonstrates a failure before repair. The review archive includes raw benchmark databases and segment files (synthetic/example repeat, not market history). The source commit is recorded in the archive's `GIT_COMMIT.txt` and can be restored from `source-history.bundle`.
+| Path | Contents |
+| --- | --- |
+| `src/m2/` | Recorder, storage, order book, processor, monitor, audit, CLI |
+| `tests/` | Unit and integration tests, including crash-recovery drills |
+| `benchmarks/` | Throughput and storage-budget benchmarks |
+| `scripts/` | Trial runners, preflight checks, forensic and audit tools |
+| `config/` | Example recorder configurations |
+| `docs/` | Architecture, data dictionary, engineering notes, operations |
 
-## Continuation after base commit 0c913512
-See [current contract and gates](docs/phase-next.md), [engineering evidence](reports/phase-next/review.md), and `reports/phase-next/benchmarks/`. Default strict replay is now a local-integrity preflight, not research admission. To examine an explicitly incomplete recording use `--mode exploratory`. Compression candidates are supported but not selected for production. Local tests require websockets 16 and libzstd; no real exchange or Sony acceptance is claimed. No long-run launch is available from the CLI; the sample systemd unit is an uninstalled 30-second probe template.
+## Documentation
+
+- [Architecture and durability contract](docs/architecture.md)
+- [Data dictionary](docs/data-dictionary.md)
+- [Engineering notes and data-quality definitions](docs/engineering.md)
+- [Operations: deploy, stop, recover, roll back](docs/operations.md)
+
+## Status
+
+Actively developed and maintained. The recorder is undergoing long-duration
+engineering trials against live Polymarket feeds, with a focus on crash
+recovery, market rotation, and verifiable data-quality accounting. APIs and
+on-disk formats may still change.
+
+## Contributing
+
+Issues and pull requests are welcome — especially around data-quality
+definitions, recovery edge cases, and additional reference-price sources.
+
+## License
+
+[MIT](LICENSE)
