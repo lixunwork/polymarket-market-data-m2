@@ -42,7 +42,7 @@ class Recorder:
         self.pending_bytes = 0
         self.failure = None
         self.closed = False
-        self.stats = {'received':0,'admitted':0,'committed':0,'queue_highwater_records':0,'queue_highwater_bytes':0,'rejected':0,'commit_latency_max_ns':0,'queue_wait_max_ns':0}
+        self.stats = {'received':0,'admitted':0,'committed':0,'ws_messages':0,'queue_highwater_records':0,'queue_highwater_bytes':0,'rejected':0,'commit_latency_max_ns':0,'queue_wait_max_ns':0}
         self.thread = threading.Thread(target=self._writer,name='m2-segment-writer',daemon=False)
         self.thread.start()
 
@@ -68,6 +68,7 @@ class Recorder:
                 key = (source,connection_id)
                 frame = self.frame_seqs.get(key,0)+1
                 self.frame_seqs[key]=frame
+                self.stats['ws_messages'] += 1
             if len(payload)>self.max_payload or self.q.full() or self.pending_bytes+len(payload)>self.q_limit:
                 self.stats['rejected'] += 1
                 self._fail_locked('oversize message' if len(payload)>self.max_payload else 'queue capacity exceeded')

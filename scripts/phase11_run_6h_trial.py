@@ -34,6 +34,19 @@ import phase11_preflight
 
 MAX_TRIAL_SECONDS = 21600  # 6 hours hard ceiling
 
+# Only these three transient initialization alerts may be tolerated while
+# progressing through MARKET_INITIALIZING / FEED_INITIALIZING / L1_INITIALIZING
+# (bounded by independent per-stage timeouts). All raw alerts remain logged and
+# recorded; real crashes, disk warnings, endpoint blocks, and queue faults
+# ALWAYS trigger immediate controlled stop even during startup.
+STARTUP_TRANSIENT_ALERTS = frozenset(
+    {
+        "empty market selection",
+        "l1 heartbeat missing or corrupt",
+        "session or progress unverified",
+    }
+)
+
 
 def validate_launch_gate(
     *,
@@ -96,6 +109,20 @@ def _terminate_child(name: str, proc, timeout: float, cleanup_failures: list[str
         return proc.poll()
 
 
+def _feed_ready(l0_state: dict, l1_state: dict) -> bool:
+    """Return True only when real WS feed frames or L1 WS/snapshot progress exist."""
+    if int(l0_state.get("stats", {}).get("ws_messages", 0) or 0) > 0:
+        return True
+    if int(l1_state.get("strict_events", {}).get("denominator", 0) or 0) > 0:
+        return True
+    if any(l1_state.get("snapshots", {}).values()):
+        return True
+    grades = l1_state.get("grades", {})
+    if any(int(grades.get(k, 0) or 0) > 0 for k in ("polymarket.A", "polymarket.B", "polymarket.C")):
+        return True
+    return False
+
+
 def supervise_trial(
     run_dir: Path,
     *,
@@ -106,13 +133,16 @@ def supervise_trial(
     mon_cmd: list[str],
     p11_mon_cmd: list[str],
     l0_init_timeout: float = 15.0,
+    market_init_timeout: float = 30.0,
+    feed_init_timeout: float = 30.0,
+    l1_init_timeout: float = 30.0,
     l0_stop_timeout: float = 30.0,
     l1_drain_timeout: float = 60.0,
     final_monitor_wait: float = 5.0,
     child_stop_timeout: float = 10.0,
     poll_interval: float = 2.0,
 ):
-    """Run and supervise all 4 trial child processes with unified signal handling."""
+    """Run and supervise all 4 trial child processes with staged startup & unified shutdown."""
     sig_state = {"received": None}
     prev_term = signal.getsignal(signal.SIGTERM)
     prev_int = signal.getsignal(signal.SIGINT)
@@ -133,28 +163,63 @@ def supervise_trial(
     queue_zero = False
     l0_exit = l1_exit = mon_exit = p11_mon_exit = None
 
+    startup_t0_mono = time.monotonic()
+    stage = "PROCESS_STARTING"
+    stage_entered_mono = startup_t0_mono
+    stage_entered_utc_ns = time.time_ns()
+    startup_stages: list[dict] = [
+        dict(stage=stage, entered_utc_ns=stage_entered_utc_ns, duration_s=None)
+    ]
+    startup_raw_alerts_observed: list[str] = []
+    running_entered_mono = None
+
+    def _enter_stage(new_stage: str):
+        nonlocal stage, stage_entered_mono, stage_entered_utc_ns, running_entered_mono
+        now_m = time.monotonic()
+        now_u = time.time_ns()
+        startup_stages[-1]["duration_s"] = round(now_m - stage_entered_mono, 3)
+        stage = new_stage
+        stage_entered_mono = now_m
+        stage_entered_utc_ns = now_u
+        startup_stages.append(
+            dict(stage=stage, entered_utc_ns=stage_entered_utc_ns, duration_s=None)
+        )
+        if new_stage == "RUNNING":
+            running_entered_mono = now_m
+
     try:
         l0 = subprocess.Popen(l0_cmd)
-        t0 = time.monotonic()
-        while not (run_dir / "l0.json").exists():
+        # Stage 1: PROCESS_STARTING — wait for L0 to emit initial valid l0.json
+        while True:
             if sig_state["received"]:
                 stop_reason = f"operator_signal_{sig_state['received']}"
                 break
-            if time.monotonic() - t0 > l0_init_timeout or l0.poll() is not None:
-                stop_reason = "l0_init_failed"
+            if l0.poll() is not None:
+                stop_reason = f"l0_init_failed_rc_{l0.returncode}"
                 break
-            time.sleep(0.1)
+            if time.monotonic() - stage_entered_mono > l0_init_timeout:
+                stop_reason = "startup_timeout_PROCESS_STARTING"
+                break
+            l0_init = _read_json(run_dir / "l0.json")
+            if l0_init.get("session") and l0_init.get("phase") == "running":
+                break
+            if l0_init.get("failure"):
+                stop_reason = f"l0_init_failure:{l0_init['failure']}"
+                break
+            time.sleep(0.05)
 
         if stop_reason == "scheduled_duration_reached":
             l1 = subprocess.Popen(l1_cmd)
             mon = subprocess.Popen(mon_cmd)
             p11_mon = subprocess.Popen(p11_mon_cmd)
+            _enter_stage("MARKET_INITIALIZING")
 
             deadline = time.monotonic() + duration_seconds
             while time.monotonic() < deadline:
                 if sig_state["received"]:
                     stop_reason = f"operator_signal_{sig_state['received']}"
                     break
+                # Process crashes & disk hard warning ALWAYS stop immediately in every stage!
                 if l0.poll() is not None:
                     stop_reason = f"l0_exited_early_rc_{l0.returncode}"
                     break
@@ -170,15 +235,81 @@ def supervise_trial(
                 if shutil.disk_usage(run_dir).free < disk_warning_bytes:
                     stop_reason = "disk_warning_threshold_36gib_reached"
                     break
+
+                l0_state = _read_json(run_dir / "l0.json")
+                l1_state = _read_json(run_dir / "derived" / "l1.json")
                 health = _read_json(run_dir / "health.json")
-                op_alerts = health.get("operational_alerts") or []
-                # Trigger controlled stop on real operational faults (ignore
-                # transient startup before L1 has written its first heartbeat).
-                if op_alerts and (run_dir / "derived" / "l1.json").exists():
-                    stop_reason = "operational_fault:" + ",".join(op_alerts)
+                op_alerts = list(health.get("operational_alerts") or [])
+
+                # L0 terminal failure always stops immediately even during startup
+                if l0_state.get("failure"):
+                    stop_reason = f"l0_failure:{l0_state['failure']}"
                     break
-                time.sleep(poll_interval)
+
+                # Preserve all raw alerts observed during startup without discarding
+                if stage != "RUNNING":
+                    for al in health.get("alerts") or []:
+                        if al not in startup_raw_alerts_observed:
+                            startup_raw_alerts_observed.append(al)
+                    for al in op_alerts:
+                        if al not in startup_raw_alerts_observed:
+                            startup_raw_alerts_observed.append(al)
+                    # Non-transient operational faults ALWAYS trigger immediate stop!
+                    hard_faults = [
+                        al for al in op_alerts if al not in STARTUP_TRANSIENT_ALERTS
+                    ]
+                    if hard_faults:
+                        stop_reason = "operational_fault:" + ",".join(hard_faults)
+                        break
+
+                    # Advance through initialization stages sequentially (fail-closed on timeout)
+                    if stage == "MARKET_INITIALIZING":
+                        if (
+                            int(l0_state.get("selected", 0) or 0) > 0
+                            and int(l0_state.get("planned_tokens", 0) or 0) > 0
+                        ):
+                            _enter_stage("FEED_INITIALIZING")
+                        elif time.monotonic() - stage_entered_mono > market_init_timeout:
+                            stop_reason = "startup_timeout_MARKET_INITIALIZING"
+                            break
+
+                    if stage == "FEED_INITIALIZING":
+                        if _feed_ready(l0_state, l1_state):
+                            _enter_stage("L1_INITIALIZING")
+                        elif time.monotonic() - stage_entered_mono > feed_init_timeout:
+                            stop_reason = "startup_timeout_FEED_INITIALIZING"
+                            break
+
+                    if stage == "L1_INITIALIZING":
+                        l1_ready = (
+                            bool(l1_state)
+                            and l1_state.get("session") == l0_state.get("session")
+                            and int(l1_state.get("seq", 0) or 0) > 0
+                        )
+                        # Require a fresh health.json (never act on a stale t=0 snapshot)
+                        # with zero operational alerts before entering RUNNING.
+                        health_utc = health.get("utc_ns")
+                        health_fresh = bool(health) and (
+                            health_utc is None or health_utc >= stage_entered_utc_ns
+                        )
+                        if l1_ready and health_fresh and not op_alerts:
+                            _enter_stage("RUNNING")
+                        elif time.monotonic() - stage_entered_mono > l1_init_timeout:
+                            stop_reason = "startup_timeout_L1_INITIALIZING"
+                            break
+                else:
+                    # RUNNING: full strict operational fault enforcement
+                    if op_alerts:
+                        stop_reason = "operational_fault:" + ",".join(op_alerts)
+                        break
+
+                sleep_s = min(poll_interval, 0.25) if stage != "RUNNING" else poll_interval
+                time.sleep(sleep_s)
     finally:
+        if startup_stages and startup_stages[-1]["duration_s"] is None:
+            startup_stages[-1]["duration_s"] = round(
+                time.monotonic() - stage_entered_mono, 3
+            )
         # 1. Stop L0 first (stop accepting new WS work & drain REST)
         l0_exit = _terminate_child("l0", l0, l0_stop_timeout, cleanup_failures)
 
@@ -240,7 +371,14 @@ def supervise_trial(
         p is None or p.poll() is not None for p in (l0, l1, mon, p11_mon)
     )
     cleanup_success = not cleanup_failures and all_children_exited
-    trial_completed = stop_reason == "scheduled_duration_reached"
+    reached_running = running_entered_mono is not None
+    total_startup_wait_s = round(
+        (running_entered_mono - startup_t0_mono)
+        if reached_running
+        else (time.monotonic() - startup_t0_mono),
+        3,
+    )
+    trial_completed = stop_reason == "scheduled_duration_reached" and reached_running
     trial_success = (
         trial_completed
         and cleanup_success
@@ -258,6 +396,11 @@ def supervise_trial(
     )
     summary = dict(
         stop_reason=stop_reason,
+        final_stage=stage,
+        reached_running=reached_running,
+        total_startup_wait_s=total_startup_wait_s,
+        startup_stages=startup_stages,
+        startup_raw_alerts_observed=startup_raw_alerts_observed,
         l0_exit=l0_exit,
         l1_exit=l1_exit,
         m2_monitor_exit=mon_exit,

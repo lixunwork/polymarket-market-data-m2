@@ -176,7 +176,9 @@ def main():
         logging.info("M2 HEALTH %s", json.dumps(report))
         if not report["ok"]:
             logging.error("M2 ALERT %s", report["alerts"])
-        time.sleep(10)
+        # Poll faster (2s) while operational alerts are present (e.g. startup
+        # convergence or active faults) so health.json never stays stale for 10s.
+        time.sleep(2 if report["operational_alerts"] else 10)
 
 
 if __name__ == "__main__":
