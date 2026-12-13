@@ -1,0 +1,1127 @@
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import textwrap
+import threading
+import time
+import unittest
+from collections import namedtuple
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+from m2.readiness import GiB
+from m2.recorder import Recorder
+from m2.service import atomic
+import phase11_audit_6h
+import phase11_monitor
+import phase11_preflight
+import phase11_run_6h_trial
+
+
+def _write_stub(path: Path, code: str):
+    path.write_text(textwrap.dedent(code).lstrip())
+    return [sys.executable, str(path)]
+
+
+class Phase11(unittest.TestCase):
+    def test_preflight_pass_and_fail_closed_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            target = w / "new_trial_run"
+            cfg_path = ROOT / "config" / "sony-phase11-6h.json"
+
+            res = phase11_preflight.run_preflight(
+                repo_root=ROOT,
+                config_path=cfg_path,
+                target_run_dir=target,
+                expected_host=socket.gethostname(),
+                skip_network=True,
+                skip_git_clean=True,
+            )
+            self.assertEqual(res["total_checks"], 15)
+            self.assertEqual(res["executed_checks"], 13)
+            self.assertEqual(res["passed_checks"], 13)
+            self.assertFalse(res["prior_raw_checked"])
+            self.assertEqual(
+                res["not_applicable_checks"],
+                ["manifest_state", "prior_uncommitted_transactions"],
+            )
+            self.assertEqual(res["checks"]["manifest_state"]["status"], "NOT_APPLICABLE")
+            self.assertFalse(res["checks"]["manifest_state"]["executed"])
+            self.assertIn("service_and_lock_check", res["checks"])
+            self.assertNotIn("service_and_port_check", res["checks"])
+            self.assertTrue(res["PREFLIGHT_PASSED"], res["critical_failures"])
+            self.assertFalse(res["authorized_to_launch"])
+
+            # Wrong host fails closed
+            res_host = phase11_preflight.run_preflight(
+                repo_root=ROOT,
+                config_path=cfg_path,
+                target_run_dir=target,
+                expected_host="nonexistent-host-xyz",
+                skip_network=True,
+                skip_git_clean=True,
+            )
+            self.assertFalse(res_host["PREFLIGHT_PASSED"])
+            self.assertIn("host_identity", res_host["critical_failures"])
+
+            # Existing target run dir fails closed (no overwrite!)
+            target.mkdir()
+            res_exist = phase11_preflight.run_preflight(
+                repo_root=ROOT,
+                config_path=cfg_path,
+                target_run_dir=target,
+                expected_host=socket.gethostname(),
+                skip_network=True,
+                skip_git_clean=True,
+            )
+            self.assertFalse(res_exist["PREFLIGHT_PASSED"])
+            self.assertIn("data_dir_permissions", res_exist["critical_failures"])
+            target.rmdir()
+
+            # Low disk (< 36 GiB) fails closed
+            Usage = namedtuple("usage", ["total", "used", "free"])
+            with patch(
+                "phase11_preflight.shutil.disk_usage",
+                return_value=Usage(100 * GiB, 70 * GiB, 30 * GiB),
+            ):
+                res_disk = phase11_preflight.run_preflight(
+                    repo_root=ROOT,
+                    config_path=cfg_path,
+                    target_run_dir=target,
+                    expected_host=socket.gethostname(),
+                    skip_network=True,
+                    skip_git_clean=True,
+                )
+            self.assertFalse(res_disk["PREFLIGHT_PASSED"])
+            self.assertIn("disk_free_space", res_disk["critical_failures"])
+
+            # Reserve < 30 GiB fails closed
+            bad_cfg = w / "bad_cfg.json"
+            bad_cfg.write_text(json.dumps(dict(reserve_bytes=10 * GiB)))
+            res_res = phase11_preflight.run_preflight(
+                repo_root=ROOT,
+                config_path=bad_cfg,
+                target_run_dir=target,
+                expected_host=socket.gethostname(),
+                skip_network=True,
+                skip_git_clean=True,
+            )
+            self.assertFalse(res_res["PREFLIGHT_PASSED"])
+            self.assertIn("disk_hard_reserve", res_res["critical_failures"])
+
+    def test_monitor_rest_44_of_76_match_rate_and_hourly_aggregation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            out_dir = w / "telemetry"
+            t0 = 1_800_000_000_000_000_000
+            ok = dict(numerator=100, denominator=100, failed=0)
+
+            samples = []
+            prev = None
+            for i, (offset_s, recv, l1_seq, phase) in enumerate(
+                [
+                    (0, 1000, 1000, "running"),
+                    (60, 70000, 70000, "running"),
+                    (3660, 200000, 200000, "running"),
+                    (3720, 260000, 260000, "stopped"),
+                ]
+            ):
+                now = t0 + offset_s * 1_000_000_000
+                atomic(
+                    run_dir / "l0.json",
+                    dict(
+                        utc_ns=now,
+                        session="s11",
+                        phase=phase,
+                        failure=None,
+                        selected=8,
+                        planned_tokens=16,
+                        queued=0,
+                        queued_bytes=0,
+                        cpu_s=10.0 + i,
+                        peak_rss_kib=60000 + i * 100,
+                        stats=dict(
+                            received=recv,
+                            committed=recv,
+                            queue_wait_max_ns=12000,
+                        ),
+                    ),
+                )
+                atomic(
+                    run_dir / "derived" / "l1.json",
+                    dict(
+                        utc_ns=now,
+                        session="s11",
+                        seq=l1_seq,
+                        planned_tokens=0 if phase == "stopped" else 16,
+                        missing_snapshots=0,
+                        cpu_s=5.0 + i,
+                        peak_rss_kib=45000,
+                        backlog=dict(queued=0, queued_bytes=0, oldest_wait_ns=0, wal_bytes=4096),
+                        snapshots={"c1": [str(k) for k in range(16)]},
+                        grades={"polymarket.B": recv, "disconnects": 1 if i >= 2 else 0},
+                        strict_events=ok,
+                        quote_checks=ok,
+                        # Phase 9 counterexample: 44 matched, 32 unchecked, 0 failed, 76 total
+                        rest_checks=dict(numerator=44, denominator=76, failed=0, unchecked=32),
+                    ),
+                )
+                s = phase11_monitor.sample_once(run_dir, now, prev)
+                samples.append(s)
+                prev = s
+
+            # P1 REST match rate MUST be 44/76 = 0.578947, NEVER 1.0!
+            self.assertEqual(samples[1]["rest_checks_matched"], 44)
+            self.assertEqual(samples[1]["rest_checks_unchecked"], 32)
+            self.assertEqual(samples[1]["rest_checks_failed"], 0)
+            self.assertEqual(samples[1]["rest_checks_total"], 76)
+            self.assertAlmostEqual(samples[1]["rest_match_rate"], 44 / 76, places=5)
+            self.assertLess(samples[1]["rest_match_rate"], 0.6)
+
+            self.assertEqual(samples[1]["l0_rps"], 1150.0)
+            self.assertEqual(samples[1]["core16_confirmed_tokens"], 16)
+            self.assertTrue(samples[3]["engineering_live_ok"])
+            self.assertIn("L0 stopped", samples[3]["lifecycle_alerts"])
+
+            hourly = phase11_monitor.aggregate_hourly(samples)
+            self.assertEqual(len(hourly), 2)
+            self.assertEqual(hourly[0]["l0_received_delta"], 70000)
+            self.assertEqual(hourly[1]["l0_received_delta"], 190000)
+
+            out_samples = phase11_monitor.run_monitor(
+                run_dir, out_dir, interval_s=0.01, max_samples=1
+            )
+            self.assertEqual(len(out_samples), 1)
+            self.assertTrue((out_dir / "minute_metrics.jsonl").exists())
+            self.assertTrue((out_dir / "hourly_summary_H1.json").exists())
+
+    def test_runner_fail_closed_launch_gate_and_no_bypass_flags(self):
+        pf_ok = dict(PREFLIGHT_PASSED=True, critical_failures=[])
+        pf_bad = dict(PREFLIGHT_PASSED=False, critical_failures=["disk_free_space"])
+
+        # Missing expected_commit / expected_tree -> blocked
+        g0 = phase11_run_6h_trial.validate_launch_gate(
+            preflight_result=pf_ok,
+            li_approval_token="LI-APPROVED-20261213",
+            duration_seconds=21600,
+        )
+        self.assertFalse(g0["allowed"])
+        self.assertIn("missing_expected_commit", g0["reasons"])
+        self.assertIn("missing_expected_tree", g0["reasons"])
+
+        # Missing Li approval token -> blocked
+        g1 = phase11_run_6h_trial.validate_launch_gate(
+            preflight_result=pf_ok,
+            li_approval_token=None,
+            duration_seconds=21600,
+            expected_commit="42315ef2be4e2b8f",
+            expected_tree="912828df952ae2d0",
+        )
+        self.assertFalse(g1["allowed"])
+        self.assertIn("missing_explicit_li_approval_token", g1["reasons"])
+
+        # Failed preflight -> blocked
+        g2 = phase11_run_6h_trial.validate_launch_gate(
+            preflight_result=pf_bad,
+            li_approval_token="LI-APPROVED-20261213",
+            duration_seconds=21600,
+            expected_commit="42315ef2be4e2b8f",
+            expected_tree="912828df952ae2d0",
+        )
+        self.assertFalse(g2["allowed"])
+
+        # 14-day duration (> 21600s) -> blocked
+        g3 = phase11_run_6h_trial.validate_launch_gate(
+            preflight_result=pf_ok,
+            li_approval_token="LI-APPROVED-20261213",
+            duration_seconds=14 * 86400,
+            expected_commit="42315ef2be4e2b8f",
+            expected_tree="912828df952ae2d0",
+        )
+        self.assertFalse(g3["allowed"])
+
+        # Valid -> allowed
+        g4 = phase11_run_6h_trial.validate_launch_gate(
+            preflight_result=pf_ok,
+            li_approval_token="LI-APPROVED-20261213",
+            duration_seconds=21600,
+            expected_commit="42315ef2be4e2b8f",
+            expected_tree="912828df952ae2d0",
+        )
+        self.assertTrue(g4["allowed"])
+
+        # CLI MUST reject bypass flags --skip-network and --skip-git-clean
+        for bad_flag in ("--skip-network", "--skip-git-clean"):
+            p = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "phase11_run_6h_trial.py"),
+                    "/tmp/nonexistent_p11_test_dir",
+                    "--expected-commit",
+                    "42315ef2be4e2b8f",
+                    "--expected-tree",
+                    "912828df952ae2d0",
+                    bad_flag,
+                    "--dry-run",
+                ],
+                capture_output=True,
+                text=True,
+                env=dict(os.environ, PYTHONPATH=str(ROOT / "src")),
+            )
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("unrecognized arguments", p.stderr)
+
+    def test_runner_real_subprocess_sigterm_clean_stop_and_drain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            tel_dir = run_dir / "telemetry"
+
+            l0_cmd = _write_stub(
+                w / "stub_l0.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                def on_sig(_s, _f):
+                    global stop
+                    stop = True
+                signal.signal(signal.SIGTERM, on_sig)
+                def wr(phase, comm):
+                    p.write_text(json.dumps(dict(
+                        utc_ns=time.time_ns(), session="s_sig", phase=phase, failure=None,
+                        selected=8, planned_tokens=16, queued=0, queued_bytes=0,
+                        stats=dict(received=comm, committed=comm, rejected=0),
+                    )))
+                wr("running", 10)
+                while not stop:
+                    time.sleep(0.05)
+                wr("stopping", 20)
+                time.sleep(0.15)
+                wr("stopped", 25)
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "stub_l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                l0p = Path({str(run_dir / 'l0.json')!r})
+                l1p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                def on_sig(_s, _f):
+                    global stop
+                    stop = True
+                signal.signal(signal.SIGTERM, on_sig)
+                seq = 0
+                while not stop:
+                    if l0p.exists():
+                        d = json.loads(l0p.read_text())
+                        target = d["stats"]["committed"]
+                        if seq < target:
+                            seq = target
+                        l1p.write_text(json.dumps(dict(
+                            utc_ns=time.time_ns(), session="s_sig", seq=seq,
+                            planned_tokens=0 if d["phase"] == "stopped" else 16,
+                            backlog=dict(queued=0, queued_bytes=0, wal_bytes=4096),
+                            rest_checks=dict(numerator=44, denominator=76, failed=0, unchecked=32),
+                        )))
+                    time.sleep(0.05)
+                """,
+            )
+            mon_cmd = _write_stub(
+                w / "stub_mon.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                hp = Path({str(run_dir / 'health.json')!r})
+                stop = False
+                def on_sig(_s, _f):
+                    global stop
+                    stop = True
+                signal.signal(signal.SIGTERM, on_sig)
+                while not stop:
+                    hp.write_text(json.dumps(dict(operational_alerts=[], data_quality_alerts=[])))
+                    time.sleep(0.05)
+                """,
+            )
+            p11_mon_cmd = [
+                sys.executable,
+                str(ROOT / "scripts" / "phase11_monitor.py"),
+                str(run_dir),
+                str(tel_dir),
+                "--interval",
+                "0.1",
+            ]
+
+            # Send real SIGTERM to current process after 0.6s while supervise_trial runs
+            def send_term():
+                time.sleep(0.6)
+                os.kill(os.getpid(), signal.SIGTERM)
+
+            t = threading.Thread(target=send_term, daemon=True)
+            t.start()
+            summary = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=20,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=p11_mon_cmd,
+                poll_interval=0.1,
+                final_monitor_wait=2.0,
+            )
+            t.join(timeout=2)
+            self.assertEqual(summary["stop_reason"], "operator_signal_SIGTERM")
+            self.assertEqual(summary["l0_exit"], 0)
+            self.assertEqual(summary["l0_final_committed"], 25)
+            self.assertEqual(summary["l1_final_seq"], 25)
+            self.assertTrue(summary["l1_drained"])
+            self.assertTrue(summary["queue_zero"])
+            self.assertTrue(summary["cleanup_success"], summary)
+            self.assertFalse(summary["trial_completed"])
+            self.assertFalse(summary["trial_success"])
+            self.assertEqual(summary["exit_code"], 143)
+            self.assertTrue(summary["clean_shutdown"], summary)
+            self.assertEqual(summary["cleanup_failures"], [])
+            # Verify phase11_monitor captured final stopped sample!
+            lines = (tel_dir / "minute_metrics.jsonl").read_text().strip().splitlines()
+            self.assertGreaterEqual(len(lines), 1)
+            last_sample = json.loads(lines[-1])
+            self.assertEqual(last_sample["l0_phase"], "stopped")
+            self.assertEqual(last_sample["l1_processed"], 25)
+
+    def test_runner_detects_monitor_early_exit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=5, backlog=dict(queued=0, queued_bytes=0))))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            # Monitor crashes immediately with exit code 1!
+            mon_cmd = _write_stub(w / "mon.py", "import sys, time\ntime.sleep(0.2)\nsys.exit(1)\n")
+            p11_cmd = _write_stub(w / "p11.py", "import signal, time\ns = False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            summary = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=20,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=p11_cmd,
+                poll_interval=0.1,
+                final_monitor_wait=0.5,
+            )
+            self.assertEqual(summary["stop_reason"], "m2_monitor_exited_early_rc_1")
+            self.assertEqual(summary["m2_monitor_exit"], 1)
+            self.assertTrue(summary["l1_drained"])
+            self.assertTrue(summary["cleanup_success"])
+            self.assertFalse(summary["trial_completed"])
+            self.assertFalse(summary["trial_success"])
+            self.assertEqual(summary["exit_code"], 1)
+
+    def test_runner_stops_on_operational_fault_but_not_data_quality_alert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=5, backlog=dict(queued=0, queued_bytes=0))))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            # First emits data_quality_alerts only (must NOT stop), then operational_alerts (MUST stop!)
+            mon_cmd = _write_stub(
+                w / "mon.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                hp = Path({str(run_dir / 'health.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                hp.write_text(json.dumps(dict(operational_alerts=[], data_quality_alerts=["C events observed"])))
+                time.sleep(0.3)
+                hp.write_text(json.dumps(dict(operational_alerts=["disk warning"], data_quality_alerts=["C events observed"])))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            p11_cmd = _write_stub(w / "p11.py", "import signal, time\ns = False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            summary = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=20,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=p11_cmd,
+                poll_interval=0.1,
+                final_monitor_wait=0.5,
+            )
+            self.assertEqual(summary["stop_reason"], "operational_fault:disk warning")
+            self.assertTrue(summary["l1_drained"])
+            self.assertTrue(summary["cleanup_success"])
+            self.assertFalse(summary["trial_completed"])
+            self.assertFalse(summary["trial_success"])
+            self.assertEqual(summary["exit_code"], 1)
+
+    def test_runner_l1_drain_timeout_and_forced_child_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_cmd = _write_stub(
+                w / "l0.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=100, committed=100))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=100, committed=100))))
+                """,
+            )
+            # Stuck L1: stays at seq=10 (<100) AND ignores SIGTERM -> must trigger drain timeout + SIGKILL!
+            l1_cmd = _write_stub(
+                w / "l1_stuck.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=10, backlog=dict(queued=90, queued_bytes=900))))
+                while True: time.sleep(0.1)
+                """,
+            )
+            mon_cmd = _write_stub(w / "mon.py", "import signal, time\ns = False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            p11_cmd = _write_stub(w / "p11.py", "import signal, time\ns = False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n")
+            summary = phase11_run_6h_trial.supervise_trial(
+                run_dir,
+                duration_seconds=0.3,
+                disk_warning_bytes=0,
+                l0_cmd=l0_cmd,
+                l1_cmd=l1_cmd,
+                mon_cmd=mon_cmd,
+                p11_mon_cmd=p11_cmd,
+                l1_drain_timeout=0.4,
+                final_monitor_wait=0.2,
+                child_stop_timeout=0.4,
+                poll_interval=0.1,
+            )
+            self.assertFalse(summary["l1_drained"])
+            self.assertFalse(summary["clean_shutdown"])
+            self.assertTrue(any("l1_drain_incomplete" in f for f in summary["cleanup_failures"]))
+            self.assertIn("l1_sigterm_timeout_killed", summary["cleanup_failures"])
+            # Other children were STILL cleaned up despite L1 timeout!
+            self.assertIsNotNone(summary["m2_monitor_exit"])
+            self.assertIsNotNone(summary["phase11_monitor_exit"])
+
+    def test_six_hour_audit_outputs_all_12_dimensions_and_detects_l1_unsynced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            exp = w / "export"
+            rep = w / "report"
+            out = w / "audit_out"
+            (exp / "raw").mkdir(parents=True)
+            rep.mkdir()
+
+            with Recorder(exp / "raw") as rec:
+                sess_id = rec.session
+                rec.receive("polymarket", "ws_message", "c1", b"PONG")
+
+            atomic(
+                exp / "l0.json",
+                dict(
+                    session=sess_id,
+                    phase="stopped",
+                    failure=None,
+                    queued=0,
+                    queued_bytes=0,
+                    stats=dict(received=1, committed=1, rejected=0),
+                ),
+            )
+            atomic(
+                exp / "online-l1.json",
+                dict(
+                    session=sess_id,
+                    seq=1,
+                    backlog=dict(queued=0, queued_bytes=0),
+                    rest_checks=dict(numerator=44, denominator=76, failed=0, unchecked=32),
+                ),
+            )
+            atomic(
+                rep / "summary.json",
+                dict(records=1, segments=1, unresolved=[], grades=dict(B=1, C=0, disconnects=0)),
+            )
+            atomic(
+                rep / "controls.json",
+                [dict(kind="connection_open", conn="c1", mono=100)],
+            )
+            atomic(
+                rep / "assessment.json",
+                dict(
+                    gates=dict(
+                        ENGINEERING_TRIAL_READY=True,
+                        STRICT_RESEARCH_READY=False,
+                        checks=dict(stop=True, replay=True),
+                        research_blockers=["source_integrity", "full_depth"],
+                    ),
+                    coverage=dict(
+                        planned_ns=10_000_000_000,
+                        B_ns=8_000_000_000,
+                        A_ns=0,
+                        longest_B_ns=8_000_000_000,
+                        epochs=[
+                            dict(
+                                planned_ns=10_000_000_000,
+                                B_ns=8_000_000_000,
+                                A_ns=0,
+                                longest_B_ns=8_000_000_000,
+                                max_gap_ns=2_000_000_000,
+                                split_ns=0,
+                                rotation_wait_ns=0,
+                                rotation_only_ns=0,
+                                entering=[],
+                                token_B_ns={str(i): 8_000_000_000 for i in range(16)},
+                                lost_token_ns={},
+                            )
+                        ],
+                    ),
+                    health_samples=[dict(session=sess_id, l0_phase="stopped", alerts=["L0 stopped"], l0_committed=1, l1_seq=1)],
+                ),
+            )
+            res = phase11_audit_6h.audit_stopped_trial(exp, rep, out, full_verify=True)
+            self.assertTrue(res["audit_complete"])
+            self.assertEqual(res["audit_status"], "COMPLETE")
+            self.assertTrue(res["l0_l1_stop_consistency"]["passed"])
+            self.assertEqual(res["local_persistence_integrity"]["status"], "PASSED")
+            self.assertEqual(res["upstream_source_integrity"]["status"], "BLOCKED")
+            self.assertFalse(res["STRICT_RESEARCH_READY"])
+
+            # Now simulate L1 NOT caught up (seq=0 < committed=1) -> MUST mark INCOMPLETE!
+            atomic(
+                exp / "online-l1.json",
+                dict(
+                    session=sess_id,
+                    seq=0,
+                    backlog=dict(queued=1, queued_bytes=100),
+                    rest_checks=dict(numerator=44, denominator=76, failed=0, unchecked=32),
+                ),
+            )
+            res_bad = phase11_audit_6h.audit_stopped_trial(exp, rep, w / "audit_bad", full_verify=True)
+            self.assertFalse(res_bad["audit_complete"])
+            self.assertEqual(res_bad["audit_status"], "INCOMPLETE_L1_NOT_CAUGHT_UP")
+            self.assertFalse(res_bad["l0_l1_stop_consistency"]["passed"])
+            self.assertFalse(res_bad["ENGINEERING_TRIAL_READY"])
+
+    def test_preflight_structural_manifest_checks_and_not_applicable(self):
+        import sqlite3
+        from contextlib import closing
+
+        cfg_path = ROOT / "config" / "sony-phase11-6h.json"
+
+        def _make_clean_raw(base: Path):
+            raw = base / "raw"
+            raw.mkdir(parents=True)
+            with Recorder(raw) as rec:
+                rec.receive("polymarket", "ws_message", "c1", b"PONG")
+            return raw
+
+        def _pf(raw_dir: Path | None, target: Path):
+            return phase11_preflight.run_preflight(
+                repo_root=ROOT,
+                config_path=cfg_path,
+                target_run_dir=target,
+                expected_host=socket.gethostname(),
+                prior_raw_dir=raw_dir,
+                skip_network=True,
+                skip_git_clean=True,
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            # Clean prior raw -> 15/15 executed & passed, sha256_note explicitly states unchecked
+            raw_ok = _make_clean_raw(w / "ok")
+            r_ok = _pf(raw_ok, w / "t_ok")
+            self.assertTrue(r_ok["PREFLIGHT_PASSED"], r_ok["critical_failures"])
+            self.assertEqual(r_ok["executed_checks"], 15)
+            self.assertEqual(r_ok["passed_checks"], 15)
+            self.assertTrue(r_ok["prior_raw_checked"])
+            ms = r_ok["checks"]["manifest_state"]["detail"]
+            self.assertEqual(ms["verification_scope"], "structural_only_no_full_segment_sha256")
+            self.assertIn("unchecked", ms["sha256_note"])
+            self.assertEqual(ms["hash_checks"]["unchecked"], 1)
+
+            # 1. Missing committed segment file -> FAIL
+            raw_miss = _make_clean_raw(w / "miss")
+            seg = next((raw_miss / "segments").glob("*.seg"))
+            seg.unlink()
+            r_miss = _pf(raw_miss, w / "t_miss")
+            self.assertFalse(r_miss["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_miss["critical_failures"])
+            self.assertTrue(r_miss["checks"]["manifest_state"]["detail"]["missing_committed_files"])
+
+            # 2. Unresolved unindexed .seg artifact -> FAIL
+            raw_unidx = _make_clean_raw(w / "unidx")
+            (raw_unidx / "segments" / "orphan_unindexed.seg").write_bytes(b"junk")
+            r_unidx = _pf(raw_unidx, w / "t_unidx")
+            self.assertFalse(r_unidx["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_unidx["critical_failures"])
+            self.assertIn(
+                "orphan_unindexed.seg",
+                r_unidx["checks"]["manifest_state"]["detail"]["unresolved_unindexed_artifacts"],
+            )
+
+            # 3. Duplicate final + .part -> FAIL
+            raw_dup = _make_clean_raw(w / "dup")
+            seg_d = next((raw_dup / "segments").glob("*.seg"))
+            (raw_dup / "segments" / (seg_d.name + ".part")).write_bytes(b"partial")
+            r_dup = _pf(raw_dup, w / "t_dup")
+            self.assertFalse(r_dup["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_dup["critical_failures"])
+            self.assertTrue(r_dup["checks"]["manifest_state"]["detail"]["duplicate_final_and_partial"])
+
+            # 4. Quarantined segment -> FAIL
+            raw_q = _make_clean_raw(w / "quar")
+            with closing(sqlite3.connect(raw_q / "manifest.sqlite")) as db:
+                db.execute("update segments set status='QUARANTINED'")
+                db.commit()
+            r_q = _pf(raw_q, w / "t_q")
+            self.assertFalse(r_q["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_q["critical_failures"])
+            self.assertTrue(r_q["checks"]["manifest_state"]["detail"]["quarantined_segments"])
+
+            # 5. Active OPEN session -> FAIL
+            raw_open = _make_clean_raw(w / "open")
+            with closing(sqlite3.connect(raw_open / "manifest.sqlite")) as db:
+                db.execute("update sessions set state='OPEN'")
+                db.commit()
+            r_open = _pf(raw_open, w / "t_open")
+            self.assertFalse(r_open["PREFLIGHT_PASSED"])
+            self.assertIn("prior_uncommitted_transactions", r_open["critical_failures"])
+            self.assertIn("manifest_state", r_open["critical_failures"])
+            self.assertEqual(r_open["checks"]["manifest_state"]["detail"]["active_sessions"], 1)
+            self.assertEqual(r_open["checks"]["manifest_state"]["detail"]["open_sessions"], 1)
+
+            # 6. FAILED historical session -> FAIL (with count & session_id)
+            raw_fail = _make_clean_raw(w / "failed")
+            with closing(sqlite3.connect(raw_fail / "manifest.sqlite")) as db:
+                fail_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute("update sessions set state='FAILED', reason='disk safety reserve'")
+                db.commit()
+            r_fail = _pf(raw_fail, w / "t_fail")
+            self.assertFalse(r_fail["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_fail["critical_failures"])
+            d_fail = r_fail["checks"]["manifest_state"]["detail"]
+            self.assertFalse(d_fail["all_sessions_closed"])
+            self.assertEqual(d_fail["failed_sessions"], 1)
+            self.assertEqual(d_fail["failed_session_ids"], [fail_sid])
+
+            # 7. INTERRUPTED historical session -> FAIL (with count, session_id & crash_tail_unknown)
+            raw_int = _make_clean_raw(w / "interrupted")
+            with closing(sqlite3.connect(raw_int / "manifest.sqlite")) as db:
+                int_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute("update sessions set state='INTERRUPTED', reason='recovered crash'")
+                db.commit()
+            r_int = _pf(raw_int, w / "t_int")
+            self.assertFalse(r_int["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_int["critical_failures"])
+            d_int = r_int["checks"]["manifest_state"]["detail"]
+            self.assertFalse(d_int["all_sessions_closed"])
+            self.assertEqual(d_int["interrupted_sessions"], 1)
+            self.assertEqual(d_int["interrupted_session_ids"], [int_sid])
+            self.assertEqual(d_int["crash_tail_unknown_session_ids"], [int_sid])
+
+            # 8. INTERRUPTED with non-zero known_received_tail_not_indexed -> FAIL
+            raw_tail = _make_clean_raw(w / "interrupted_tail")
+            with closing(sqlite3.connect(raw_tail / "manifest.sqlite")) as db:
+                tail_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute(
+                    "update sessions set state='INTERRUPTED', last_received_seq=10, reason='crash tail'"
+                )
+                db.commit()
+            r_tail = _pf(raw_tail, w / "t_tail")
+            self.assertFalse(r_tail["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_tail["critical_failures"])
+            d_tail = r_tail["checks"]["manifest_state"]["detail"]
+            self.assertEqual(d_tail["interrupted_sessions"], 1)
+            self.assertEqual(len(d_tail["sessions_with_unindexed_tail"]), 1)
+            self.assertEqual(d_tail["sessions_with_unindexed_tail"][0]["session_id"], tail_sid)
+            self.assertEqual(
+                d_tail["sessions_with_unindexed_tail"][0]["known_received_tail_not_indexed"],
+                9,
+            )
+
+            # 9. CLOSED session with non-zero known_received_tail_not_indexed -> FAIL
+            raw_ctail = _make_clean_raw(w / "closed_tail")
+            with closing(sqlite3.connect(raw_ctail / "manifest.sqlite")) as db:
+                ctail_sid = db.execute("select session_id from sessions").fetchone()[0]
+                db.execute("update sessions set last_received_seq=5")
+                db.commit()
+            r_ctail = _pf(raw_ctail, w / "t_ctail")
+            self.assertFalse(r_ctail["PREFLIGHT_PASSED"])
+            self.assertIn("manifest_state", r_ctail["critical_failures"])
+            self.assertEqual(
+                r_ctail["checks"]["manifest_state"]["detail"]["sessions_with_unindexed_tail"][0]["session_id"],
+                ctail_sid,
+            )
+
+    def test_audit_6h_all_9_counterexamples_never_pass(self):
+        import sqlite3
+        from contextlib import closing
+
+        def _build_fixture(base: Path):
+            exp = base / "export"
+            rep = base / "report"
+            (exp / "raw").mkdir(parents=True)
+            rep.mkdir()
+            with Recorder(exp / "raw") as rec:
+                sess_id = rec.session
+                rec.receive("polymarket", "ws_message", "c1", b"PONG")
+            l0 = dict(
+                session=sess_id,
+                phase="stopped",
+                failure=None,
+                queued=0,
+                queued_bytes=0,
+                stats=dict(received=1, committed=1, rejected=0),
+            )
+            l1 = dict(
+                session=sess_id,
+                seq=1,
+                backlog=dict(queued=0, queued_bytes=0),
+                rest_checks=dict(numerator=44, denominator=76, failed=0, unchecked=32),
+            )
+            summary = dict(records=1, segments=1, unresolved=[], grades=dict(B=1, C=0, disconnects=0))
+            assessment = dict(
+                gates=dict(
+                    ENGINEERING_TRIAL_READY=True,
+                    # Intentionally set True to prove independent audit NEVER trusts stale green!
+                    STRICT_RESEARCH_READY=True,
+                    checks=dict(stop=True, replay=True),
+                    research_blockers=[],
+                ),
+                coverage=dict(
+                    planned_ns=10_000_000_000,
+                    B_ns=8_000_000_000,
+                    A_ns=0,
+                    longest_B_ns=8_000_000_000,
+                    epochs=[
+                        dict(
+                            planned_ns=10_000_000_000,
+                            B_ns=8_000_000_000,
+                            A_ns=0,
+                            longest_B_ns=8_000_000_000,
+                            max_gap_ns=2_000_000_000,
+                            split_ns=0,
+                            rotation_wait_ns=0,
+                            rotation_only_ns=0,
+                            entering=[],
+                            token_B_ns={str(i): 8_000_000_000 for i in range(16)},
+                            lost_token_ns={},
+                        )
+                    ],
+                ),
+                health_samples=[
+                    dict(session=sess_id, l0_phase="stopped", alerts=["L0 stopped"], l0_committed=1, l1_seq=1)
+                ],
+            )
+            atomic(exp / "l0.json", l0)
+            atomic(exp / "online-l1.json", l1)
+            atomic(rep / "summary.json", summary)
+            atomic(rep / "controls.json", [])
+            atomic(rep / "assessment.json", assessment)
+            return exp, rep, sess_id, l0, l1, summary, assessment
+
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            # Baseline valid fixture: audit_complete=True, ENGINEERING_TRIAL_READY=True,
+            # but STRICT_RESEARCH_READY MUST STILL BE False (upstream BLOCKED / full_depth / core16 undefined)!
+            exp0, rep0, *_ = _build_fixture(w / "base")
+            r0 = phase11_audit_6h.audit_stopped_trial(exp0, rep0, w / "out_base", full_verify=True)
+            self.assertTrue(r0["audit_complete"], r0["audit_incomplete_reasons"])
+            self.assertTrue(r0["ENGINEERING_TRIAL_READY"])
+            self.assertFalse(r0["STRICT_RESEARCH_READY"])
+
+            cases = [
+                "l0_running",
+                "l0_failure_nonempty",
+                "local_persistence_failed",
+                "replay_false",
+                "assessment_no_session",
+                "assessment_session_mismatch",
+                "manifest_session_not_closed",
+                "l0_l1_seq_mismatch",
+                "only_l1_queued_bytes_nonzero",
+            ]
+            for case in cases:
+                exp, rep, sess_id, l0, l1, summary, assessment = _build_fixture(w / case)
+                if case == "l0_running":
+                    l0["phase"] = "running"
+                    atomic(exp / "l0.json", l0)
+                elif case == "l0_failure_nonempty":
+                    l0["failure"] = "disk safety reserve"
+                    atomic(exp / "l0.json", l0)
+                elif case == "local_persistence_failed":
+                    summary["records"] = 0
+                    atomic(rep / "summary.json", summary)
+                elif case == "replay_false":
+                    assessment["gates"]["checks"]["replay"] = False
+                    atomic(rep / "assessment.json", assessment)
+                elif case == "assessment_no_session":
+                    assessment["health_samples"] = []
+                    atomic(rep / "assessment.json", assessment)
+                elif case == "assessment_session_mismatch":
+                    assessment["health_samples"] = [dict(session="wrong-session-id", l0_phase="stopped", alerts=[])]
+                    atomic(rep / "assessment.json", assessment)
+                elif case == "manifest_session_not_closed":
+                    with closing(sqlite3.connect(exp / "raw" / "manifest.sqlite")) as db:
+                        db.execute("update sessions set state='OPEN'")
+                        db.commit()
+                elif case == "l0_l1_seq_mismatch":
+                    l1["seq"] = 0
+                    atomic(exp / "online-l1.json", l1)
+                elif case == "only_l1_queued_bytes_nonzero":
+                    l1["backlog"] = dict(queued=0, queued_bytes=128)
+                    atomic(exp / "online-l1.json", l1)
+
+                res = phase11_audit_6h.audit_stopped_trial(exp, rep, w / f"out_{case}", full_verify=True)
+                self.assertFalse(res["audit_complete"], f"{case} MUST NOT pass audit_complete")
+                self.assertFalse(res["ENGINEERING_TRIAL_READY"], f"{case} MUST NOT be ENGINEERING_TRIAL_READY")
+                self.assertFalse(res["STRICT_RESEARCH_READY"], f"{case} MUST NOT be STRICT_RESEARCH_READY")
+                self.assertTrue(res["audit_incomplete_reasons"], f"{case} must record incomplete reasons")
+
+    def test_runner_all_8_scenarios_cleanup_completed_success_and_exit_code(self):
+        Usage = namedtuple("usage", ["total", "used", "free"])
+
+        def _make_clean_stubs(w: Path, run_dir: Path, *, l1_qbytes: int = 0):
+            l0_cmd = _write_stub(
+                w / "l0.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                while not stop: time.sleep(0.05)
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="stopped", failure=None, queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                """,
+            )
+            l1_cmd = _write_stub(
+                w / "l1.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=5, backlog=dict(queued=0, queued_bytes={l1_qbytes}))))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            mon_cmd = _write_stub(
+                w / "mon.py",
+                f"""
+                import json, signal, time
+                from pathlib import Path
+                hp = Path({str(run_dir / 'health.json')!r})
+                stop = False
+                signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('stop', True))
+                hp.write_text(json.dumps(dict(operational_alerts=[], data_quality_alerts=[])))
+                while not stop: time.sleep(0.05)
+                """,
+            )
+            p11_cmd = _write_stub(
+                w / "p11.py",
+                "import signal, time\ns = False\nsignal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('s', True))\nwhile not s: time.sleep(0.05)\n",
+            )
+            return l0_cmd, l1_cmd, mon_cmd, p11_cmd
+
+        # 1. Full duration normal completion -> cleanup=True, completed=True, success=True, exit=0
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_c, l1_c, mon_c, p11_c = _make_clean_stubs(w, run_dir)
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir, duration_seconds=0.3, disk_warning_bytes=0,
+                l0_cmd=l0_c, l1_cmd=l1_c, mon_cmd=mon_c, p11_mon_cmd=p11_c,
+                poll_interval=0.05, final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "scheduled_duration_reached")
+            self.assertTrue(s["cleanup_success"])
+            self.assertTrue(s["trial_completed"])
+            self.assertTrue(s["trial_success"])
+            self.assertEqual(s["exit_code"], 0)
+
+        # 2. Full duration but l1.backlog.queued_bytes > 0 -> queue_zero=False, success=False, exit=1
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_c, l1_c, mon_c, p11_c = _make_clean_stubs(w, run_dir, l1_qbytes=256)
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir, duration_seconds=0.3, disk_warning_bytes=0,
+                l0_cmd=l0_c, l1_cmd=l1_c, mon_cmd=mon_c, p11_mon_cmd=p11_c,
+                poll_interval=0.05, final_monitor_wait=0.2,
+            )
+            self.assertFalse(s["queue_zero"])
+            self.assertFalse(s["cleanup_success"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 3. phase11_monitor exits early rc=1 -> cleanup=True, completed=False, success=False, exit=1
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_c, l1_c, mon_c, _ = _make_clean_stubs(w, run_dir)
+            p11_crash = _write_stub(w / "p11_crash.py", "import sys, time\ntime.sleep(0.15)\nsys.exit(1)\n")
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir, duration_seconds=10, disk_warning_bytes=0,
+                l0_cmd=l0_c, l1_cmd=l1_c, mon_cmd=mon_c, p11_mon_cmd=p11_crash,
+                poll_interval=0.05, final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "phase11_monitor_exited_early_rc_1")
+            self.assertTrue(s["cleanup_success"])
+            self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 4. L0 exits early rc=1 -> completed=False, success=False, exit=1
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            _, l1_c, mon_c, p11_c = _make_clean_stubs(w, run_dir)
+            l0_crash = _write_stub(
+                w / "l0_crash.py",
+                f"""
+                import json, sys, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'l0.json')!r})
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", phase="running", failure="crash", queued=0, queued_bytes=0, stats=dict(received=5, committed=5))))
+                time.sleep(0.2)
+                sys.exit(1)
+                """,
+            )
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir, duration_seconds=10, disk_warning_bytes=0,
+                l0_cmd=l0_crash, l1_cmd=l1_c, mon_cmd=mon_c, p11_mon_cmd=p11_c,
+                poll_interval=0.05, final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "l0_exited_early_rc_1")
+            self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 5. L1 exits early rc=1 -> completed=False, success=False, exit=1
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_c, _, mon_c, p11_c = _make_clean_stubs(w, run_dir)
+            l1_crash = _write_stub(
+                w / "l1_crash.py",
+                f"""
+                import json, sys, time
+                from pathlib import Path
+                p = Path({str(run_dir / 'derived' / 'l1.json')!r})
+                p.write_text(json.dumps(dict(utc_ns=time.time_ns(), session="s", seq=5, backlog=dict(queued=0, queued_bytes=0))))
+                time.sleep(0.15)
+                sys.exit(1)
+                """,
+            )
+            s = phase11_run_6h_trial.supervise_trial(
+                run_dir, duration_seconds=10, disk_warning_bytes=0,
+                l0_cmd=l0_c, l1_cmd=l1_crash, mon_cmd=mon_c, p11_mon_cmd=p11_c,
+                poll_interval=0.05, final_monitor_wait=0.2,
+            )
+            self.assertEqual(s["stop_reason"], "l1_exited_early_rc_1")
+            self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+        # 6. Disk warning threshold stop -> cleanup=True, completed=False, success=False, exit=1
+        with tempfile.TemporaryDirectory() as tmp:
+            w = Path(tmp)
+            run_dir = w / "run"
+            (run_dir / "derived").mkdir(parents=True)
+            l0_c, l1_c, mon_c, p11_c = _make_clean_stubs(w, run_dir)
+            with patch(
+                "phase11_run_6h_trial.shutil.disk_usage",
+                return_value=Usage(100 * GiB, 65 * GiB, 35 * GiB),
+            ):
+                s = phase11_run_6h_trial.supervise_trial(
+                    run_dir, duration_seconds=10, disk_warning_bytes=36 * GiB,
+                    l0_cmd=l0_c, l1_cmd=l1_c, mon_cmd=mon_c, p11_mon_cmd=p11_c,
+                    poll_interval=0.05, final_monitor_wait=0.2,
+                )
+            self.assertEqual(s["stop_reason"], "disk_warning_threshold_36gib_reached")
+            self.assertTrue(s["cleanup_success"])
+            self.assertFalse(s["trial_completed"])
+            self.assertFalse(s["trial_success"])
+            self.assertEqual(s["exit_code"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
