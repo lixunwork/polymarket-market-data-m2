@@ -109,11 +109,11 @@ class Scout:
         self.samples = {k: v for k, v in self.samples.items() if k in keep}
 
 
-def catalog(core, events, now, cfg, scout):
+def catalog(core, events, now, cfg, scout, *, target_period=None):
     markets = {}
     groups = []
     scouts = []
-    missing = set(periods(now // 10**9))
+    missing = set(periods(now // 10**9 if target_period is None else target_period))
     failures = []
 
     def add(m):

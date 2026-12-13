@@ -58,7 +58,19 @@ async def capture_connection(rec,source,url,subscription,seconds=None,*,connecto
                 while True:
                     if rec.stop.is_set(): reason='recorder stopped'; retriable=False; break
                     stopping=stop_event is not None and stop_event.is_set()
-                    if stopping or (refresh is not None and refresh(conn)):
+                    reset=refresh(conn) if not stopping and refresh is not None else False
+                    if isinstance(reset,set) and source=="polymarket":
+                        ids=sorted(reset & active & set(subscription['assets_ids']))
+                        if ids:
+                            # Invalidate before resubscription. The next delta cannot
+                            # seed a book. Only an actual fresh snapshot can.
+                            for op,tag in (("unsubscribe","unsubscribe"),("subscribe","subscription")):
+                                cmd={"operation":op,"assets_ids":ids}
+                                control(tag+"_attempt",cmd)
+                                await ws.send(json.dumps(cmd))
+                                control(tag+"_sent",dict(cmd,server_acknowledged=False))
+                        reset=False
+                    if stopping or reset:
                         reason='operator stop' if stopping else 'request fresh snapshot'
                         retriable=not stopping
                         if source=='polymarket' and subscription and 'assets_ids' in subscription:
