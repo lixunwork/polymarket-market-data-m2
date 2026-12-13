@@ -1,0 +1,256 @@
+{
+  "outer_bytes": 1756472,
+  "outer_sha256": "f4fb6a2705092cd1ec9488c1c3e2e56869bc3ee3ac7ad82bbd16ac20637ef517",
+  "crc_bad_member": null,
+  "checks": [
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/config.py",
+      "sha256": "0110d7466ca480083c22fff7b2d64d1846f4aaacebc5746e79cf6d766c8cdabb",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/__main__.py",
+      "sha256": "0c5920bd49e65e2191b1a200790f68ac9cfdbb5e60103fa2b4fea52b43fa69ca",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/stream.py",
+      "sha256": "0ee99140b410a1cab6a56c179ec4de46986fefb3ec5fda5bc4568e5fa02762a4",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/paper.py",
+      "sha256": "1a3e2d57beae2dce26a099096c2bf9fa2f58352b0fa41ef899aec3dd42459653",
+      "match": true
+    },
+    {
+      "file": "files/Polymarket_Alpha_Discovery_R2.zip",
+      "sha256": "1b2c79e06b67844530921c613ef324d9db6f720b50b1c9205df477784beaba2f",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/payoffs.py",
+      "sha256": "27ac6ca989f9df58f1ce22b05c1fd20b8dbbb8df8655a7f4b28226c742a19b66",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/detectors.py",
+      "sha256": "2ffba254e941c18331fc2514b0130bbb640e57a495c9815830ca65973f5b88b9",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/tests/arb/test_m1_hot_ws.py",
+      "sha256": "309feaf1cc0026b5cef4d1e2eb9911b07fbe04cdef84374ae0f0f87394a515e7",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/account.py",
+      "sha256": "36348febdd96748726aa07284b0b5f27b4016535b2baf06db637c13938e579e8",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/execution.py",
+      "sha256": "3abb7d65e3822e445d59d497ed0590ef71e0a7850e0b791f8536757de41f94ba",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/planner.py",
+      "sha256": "3e53d50289f10c0dde28b26db0c73c46628283110cd54762c6d5c002820aedf3",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/docs/arb/m1_recording_fix.md",
+      "sha256": "4f65f2a045087e5e00df7b8a1dc8bf57fdbbfa25fe55180b44a43c239fbb7f53",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/books.py",
+      "sha256": "5647a32a54751f92d056976447e66bc502e3c651c48407db215ad82c4ab14f18",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/recorder.py",
+      "sha256": "5d3a9097186a73249387d88e2f0edb64031380e763255583807a509bbd6d8358",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/requirements-arb.lock",
+      "sha256": "5f8d733af5146a98b6d60fe1ab3d644e819f33275a00a14a0234fd37bcc5e541",
+      "match": true
+    },
+    {
+      "file": "files/ENVIRONMENT.md",
+      "sha256": "631164b9a21169e7c73851dbda557fc3446ead347311ce77a1afd185356ebe39",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/tests/arb/test_m1_recording.py",
+      "sha256": "638ecd980f96a19fc99cb4ca6428f8c4c3df7b60fc41a3fb1dc7ce04d8a783bd",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/btc_observer.py",
+      "sha256": "669e300f04f35f5b971f5a24a4d2faf8caf4014377b755ef4a02d41b377d4640",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/replay.py",
+      "sha256": "6e66d2fe25ef0673b2c804c80ab2977aa8dac88646917b8bce4601cfeb7bf16b",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/constraints-arb.txt",
+      "sha256": "6f9600b026677d771c7d32fb98c51386c6e7c08d433f7e2f91ff67182cac1d1c",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/venue.py",
+      "sha256": "75a2daaebdb679170ff364c780776277961e9fa789361120ef3405c5946698f3",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/__init__.py",
+      "sha256": "772e58b9fb5bd4dbb3eb17ba204de6b91a8d569656cb275a145732d618c6cfec",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/report.py",
+      "sha256": "7c0ef80432e5289fa61c55e30c1584a625b2897ed48f9615036d033c662e1e79",
+      "match": true
+    },
+    {
+      "file": "files/DATA_DICTIONARY.md",
+      "sha256": "7fcf83a8cbbaaf8cfcb667bafad14a239feca8fb7b6be6780e92fa1a701f35fb",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/pricing.py",
+      "sha256": "83b15fa4542e6b2d214a5cd616c96e1b838c5ef6c3536c22f8217dd59536176b",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/rules.py",
+      "sha256": "8b44c130932eb0cccafb656cdad4acaa9136b63a2a7290be6ddd076d57292525",
+      "match": true
+    },
+    {
+      "file": "files/Polymarket_M1_Closeout_M2_Design.zip",
+      "sha256": "8b8b9cdd78fe24d169eafd5142b14974e93699a34e4a91b8719cfb80c111df0a",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/universe.py",
+      "sha256": "8bde2083eea052d4378d2120c4cdec14264abd4f71b6afccbd1fc82e637d6acc",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/docs/arb/m1_hot_ws_fix.md",
+      "sha256": "9c97204102b0e780486a68b77ba2c5f136003775b447609757576d671eecffde",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/risk.py",
+      "sha256": "a07394afef0d1f602f5952d21392903ad62a0210992f3ab51764344d3ea8e027",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/SOURCE_VERSION.md",
+      "sha256": "a211a451406ecab1d335682300a20c59e4001e918c797720049fd0daa6513052",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/deploy/systemd/polymarket-arb-radar-bot2.service",
+      "sha256": "b28c84e8e8b108946556a315f70c786bf1c9047b713a6967ed83dc7d39b177b3",
+      "match": true
+    },
+    {
+      "file": "HANDOVER_FOR_CODEX.md",
+      "sha256": "b42aa38030d221bf5487aee185cae776c39666ad499f192f5d982c94db7c8cb5",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/configs/arb-paper.yaml",
+      "sha256": "cc16d265a0a169bf294064ec8ddc5b2236a74ce1232d861ca6ea15978d5683ef",
+      "match": true
+    },
+    {
+      "file": "files/Polymarket_Alpha_Discovery_R1.1_Audit.zip",
+      "sha256": "d0691b621d1d0e6bf5902c2fd26c5c2c9611660d6dbbd1762b02bc03e0ca091a",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/cli.py",
+      "sha256": "d36f0d38b5caee29dc6d100754c6dae63970a8080580dca44cb485169de30d3c",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/positions.py",
+      "sha256": "d4b0a548a627c015c24334743fd6688680e5b3ee54780baa4617ad5018bb2c0e",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/market.py",
+      "sha256": "d53919bbedbe373f93122bc289591dd75f63c989968e4da2b5e925ddfeffeb57",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/__init__.py",
+      "sha256": "df8ea2424a214abf404b1a0e1f22e7693867546dcf0b89a1c18873bd2888e1c7",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/polymarket_bot/arb/ledger.py",
+      "sha256": "ea933c28f39d44a61ec8fd3f9f8618acbf170a63dd3e82adb8f0b9ebc1dc85f7",
+      "match": true
+    },
+    {
+      "file": "files/Polymarket_Alpha_Discovery_R1.zip",
+      "sha256": "edd72ac16b53e6c64fc958eeee8b0cdf7f0e7b62c7fc2535fbc2ed1e1dd03c4d",
+      "match": true
+    },
+    {
+      "file": "files/bot2-m1-fix-package-2769eb9.zip",
+      "sha256": "f2a11f9614924ed3715c7949280e5b9a80ef8d08da5ec162ed5024747c06241b",
+      "match": true
+    },
+    {
+      "file": "files/recorder_source/pyproject.toml",
+      "sha256": "fe3c4aae2e7db0277aaafd2ecefa95443a84fb05a3655c7b16f5ddd6f077cfa0",
+      "match": true
+    }
+  ],
+  "nested": [
+    {
+      "file": "polymarket-m2-codex-handover/files/Polymarket_M1_Closeout_M2_Design.zip",
+      "entries": 5,
+      "crc_bad_member": null
+    },
+    {
+      "file": "polymarket-m2-codex-handover/files/Polymarket_Alpha_Discovery_R1.zip",
+      "entries": 20,
+      "crc_bad_member": null
+    },
+    {
+      "file": "polymarket-m2-codex-handover/files/Polymarket_Alpha_Discovery_R1.1_Audit.zip",
+      "entries": 13,
+      "crc_bad_member": null
+    },
+    {
+      "file": "polymarket-m2-codex-handover/files/Polymarket_Alpha_Discovery_R2.zip",
+      "entries": 26,
+      "crc_bad_member": null
+    },
+    {
+      "file": "polymarket-m2-codex-handover/files/bot2-m1-fix-package-2769eb9.zip",
+      "entries": 106,
+      "crc_bad_member": null
+    }
+  ],
+  "recorder_git_blob_sha1": "ec2df310ebc91ff0a53f9dd4f029d0b43dcd4ab9",
+  "github_recorder_blob_sha1_both_versions": "ec2df310ebc91ff0a53f9dd4f029d0b43dcd4ab9",
+  "sample_not_included": {
+    "file": "Polymarket_72h_Research_Sample_20261212.zip",
+    "bytes": 29979722,
+    "reported_sha256": "be111b0a65c27b174a417a3617963435ae46d22f92edf638a813e8da57854d7d"
+  }
+}

@@ -1,0 +1,20 @@
+[Unit]
+Description=Independent M2 l0 (manual start only)
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+Type=simple
+WorkingDirectory=%h/m2-review
+Environment=PYTHONPATH=src
+ExecStart=%h/m2-review/.venv/bin/python -m m2.service %h/m2-review/data/session --service --config config/production.json
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
+MemoryMax=1G
+StandardOutput=journal
+StandardError=journal

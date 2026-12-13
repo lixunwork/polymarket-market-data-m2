@@ -1,0 +1,21 @@
+{
+  "codec": "zstd1",
+  "reserve_bytes": 32212254720,
+  "condition_cap": 48,
+  "token_cap": 200,
+  "max_connections": 4,
+  "discovery_seconds": 12,
+  "pages": 2,
+  "page_size": 8,
+  "max_controls": 2,
+  "scout_count": 4,
+  "binance": false,
+  "queue_records": 4096,
+  "queue_bytes": 67108864,
+  "batch_seconds": 1,
+  "max_payload": 8388608,
+  "batch_records": 2000,
+  "separate_core": true,
+  "polymarket": true,
+  "overlap_seconds": 18
+}

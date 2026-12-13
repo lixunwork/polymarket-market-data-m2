@@ -1,0 +1,60 @@
+{
+  "scope": "sandbox only; explicitly direct; no authenticated subscription",
+  "REST": [
+    {
+      "url": "https://gamma-api.polymarket.com/markets/keyset?limit=1",
+      "exit": 28,
+      "http_status_bytes": "000 0",
+      "error": "curl: (28) Resolving timed out after 5000 milliseconds\n",
+      "elapsed_seconds": 5.010456427000008
+    },
+    {
+      "url": "https://clob.polymarket.com/tick-size?token_id=123",
+      "exit": 28,
+      "http_status_bytes": "000 0",
+      "error": "curl: (28) Resolving timed out after 5000 milliseconds\n",
+      "elapsed_seconds": 5.009966007999992
+    },
+    {
+      "url": "https://api.binance.com/api/v3/time",
+      "exit": 28,
+      "http_status_bytes": "000 0",
+      "error": "curl: (28) Resolving timed out after 5000 milliseconds\n",
+      "elapsed_seconds": 5.009211558000061
+    },
+    {
+      "url": "https://fapi.binance.com/fapi/v1/time",
+      "exit": 28,
+      "http_status_bytes": "000 0",
+      "error": "curl: (28) Resolving timed out after 5000 milliseconds\n",
+      "elapsed_seconds": 5.010741828999926
+    }
+  ],
+  "WS": [
+    {
+      "url": "wss://ws-subscriptions-clob.polymarket.com/ws/market",
+      "handshake": false,
+      "error": "gaierror: [Errno -3] Temporary failure in name resolution",
+      "elapsed_seconds": 0.015921375999823795
+    },
+    {
+      "url": "wss://stream.binance.com:9443/ws/btcusdt@trade",
+      "handshake": false,
+      "error": "TimeoutError: timed out during opening handshake",
+      "elapsed_seconds": 5.005288591999943
+    },
+    {
+      "url": "wss://fstream.binance.com/public/ws/btcusdt@bookTicker",
+      "handshake": false,
+      "error": "TimeoutError: timed out during opening handshake",
+      "elapsed_seconds": 5.004711870999927
+    },
+    {
+      "url": "wss://ws-live-v2.polymarket.com/ws",
+      "handshake": false,
+      "error": "TimeoutError: timed out during opening handshake",
+      "elapsed_seconds": 5.0043119689999
+    }
+  ],
+  "Chainlink": "not attempted: approved credential and actual market provider unavailable"
+}

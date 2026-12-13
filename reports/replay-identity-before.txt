@@ -1,0 +1,18 @@
+test_candidate_replay_identity_is_deterministic (test_core.LocalCase.test_candidate_replay_identity_is_deterministic) ... FAIL
+
+======================================================================
+FAIL: test_candidate_replay_identity_is_deterministic (test_core.LocalCase.test_candidate_replay_identity_is_deterministic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/polymarket-market-data-m2/tests/test_core.py", line 221, in test_candidate_replay_identity_is_deterministic
+    self.assertIsNotNone(one); self.assertEqual(one,two)
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^
+AssertionError: 'beb6e4f43edd468c8c899c0a241fce62' != '02fa1cde02164381826e831d83ef7e17'
+- beb6e4f43edd468c8c899c0a241fce62
++ 02fa1cde02164381826e831d83ef7e17
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.015s
+
+FAILED (failures=1)

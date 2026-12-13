@@ -1,0 +1,58 @@
+{
+  "scope": "local bytes; offline or quiescent view only; no strict admission",
+  "active_sessions": 0,
+  "manifest_coverage_of_physical_final_files": {
+    "numerator": 5,
+    "denominator": 5,
+    "unindexed_or_not_committed": 0
+  },
+  "manifest_committed": 5,
+  "missing_committed_files": [],
+  "duplicate_final_and_partial": [],
+  "unindexed_artifacts": [],
+  "unresolved_unindexed_artifacts": [],
+  "quarantined_segments": [],
+  "hash_checks": {
+    "matched": 5,
+    "failed": 0,
+    "unchecked": 0
+  },
+  "verification": [
+    {
+      "filename": "e90e86e61e664a50a11579d285538233-000000001-abffb6a8e6594af8bd1bea0620c7278b.seg",
+      "ok": true
+    },
+    {
+      "filename": "e90e86e61e664a50a11579d285538233-000000002-f3a3f631e0864cb9b2d669f110615dd9.seg",
+      "ok": true
+    },
+    {
+      "filename": "e90e86e61e664a50a11579d285538233-000000003-135a1ee65aff4aeaa53dd6b125fe453b.seg",
+      "ok": true
+    },
+    {
+      "filename": "e90e86e61e664a50a11579d285538233-000000004-b3c0801b764b49dc994f0c3f4c24ed94.seg",
+      "ok": true
+    },
+    {
+      "filename": "e90e86e61e664a50a11579d285538233-000000005-9ebb1628da72445d803565abf31798bf.seg",
+      "ok": true
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "e90e86e61e664a50a11579d285538233",
+      "state": "CLOSED",
+      "recorded_receive_count": 10000,
+      "committed_records_claimed": 10000,
+      "quarantined_records_claimed": 0,
+      "prepared_records_claimed": 0,
+      "known_received_tail_not_indexed": 0,
+      "crash_tail_unknown": false,
+      "upstream_complete_proven": false,
+      "reason": null
+    }
+  ],
+  "issues": [],
+  "strict_admission": false
+}

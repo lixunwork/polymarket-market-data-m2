@@ -1,0 +1,414 @@
+{
+  "archive_sha256": "be111b0a65c27b174a417a3617963435ae46d22f92edf638a813e8da57854d7d",
+  "size": 29979722,
+  "crc_ok": true,
+  "checks": 81,
+  "unlisted": [],
+  "files": [
+    {
+      "name": "polymarket_research_sample/DATA_DICTIONARY.md",
+      "sha256": "7fcf83a8cbbaaf8cfcb667bafad14a239feca8fb7b6be6780e92fa1a701f35fb",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/ENVIRONMENT.md",
+      "sha256": "631164b9a21169e7c73851dbda557fc3446ead347311ce77a1afd185356ebe39",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/README.md",
+      "sha256": "5b53113ffe38889e2a943dc3a20e7aa342270c005d3979eb5c976528d265a9d5",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/audit/anomaly_timeline.md",
+      "sha256": "751a65d3d9b2ef5bc2cd45cd8f35cc796c51ffa5e288fd690a54541a5fff40c4",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/audit/audit_extract.json",
+      "sha256": "caa67a152643fd20d70d1b5f65ac2e897dc05f0bdf3305807f99833e2a9a9a07",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/audit/audit_report_m1-ecc4b34-maxbooks1000-20261208T231313Z.md",
+      "sha256": "f3b573228a23b6d11d6c73e991dd99b206b60b30405970916efbadc772fee7e9",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/audit/final-verification-20261212.md",
+      "sha256": "ddbdfdbf0c398e89c158f65bfd8af17c067e20556fb22cb829ddd446c6bb07bb",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/audit/truncated_segments.json",
+      "sha256": "1976bffb4a7f545e2aaba07693b5eab50a5a8d15098f0089a453fe980daea5ac",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/audit/unindexed_segments.csv",
+      "sha256": "4e94b31aafd3ece3a7d854ea2ab81f8d584cdb0fdd94d2ffb6a0891b091da3a9",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/manifest_sample/README.md",
+      "sha256": "e9d137d8572c6fd7483a31296541aa4ceebe1f9c4cc81dd912f57c87f4acfa69",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/manifest_sample/manifest_sample.json",
+      "sha256": "31b9436f1495f060b4d7d036897efbdf515d9a22d7c27c0b8f224c0490b77dc7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/metadata/README.md",
+      "sha256": "6569fed66d6f38cab8e507158cb8d0def3813bbabe65544d72eee1f830775065",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/metadata/crawl_checkpoint.events.jsonl",
+      "sha256": "de331515bf4c58eb8746b1178b61f1baf92b1d9e06933516cd769eb33f12b730",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/metadata/crawl_checkpoint.json",
+      "sha256": "84414419057f54927b2091bbe4c6f6876c0dc97210798b1e43d21f80f6f7e9c9",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/metadata/markets_index.jsonl",
+      "sha256": "410bcf2e3da94263e6f6210cda1bb1d39b7446ebab69578479a97e8849daec48",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/SOURCE_VERSION.md",
+      "sha256": "a211a451406ecab1d335682300a20c59e4001e918c797720049fd0daa6513052",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/configs/arb-paper.yaml",
+      "sha256": "cc16d265a0a169bf294064ec8ddc5b2236a74ce1232d861ca6ea15978d5683ef",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/constraints-arb.txt",
+      "sha256": "6f9600b026677d771c7d32fb98c51386c6e7c08d433f7e2f91ff67182cac1d1c",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/deploy/systemd/polymarket-arb-radar-bot2.service",
+      "sha256": "b28c84e8e8b108946556a315f70c786bf1c9047b713a6967ed83dc7d39b177b3",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/docs/arb/m1_hot_ws_fix.md",
+      "sha256": "9c97204102b0e780486a68b77ba2c5f136003775b447609757576d671eecffde",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/docs/arb/m1_recording_fix.md",
+      "sha256": "4f65f2a045087e5e00df7b8a1dc8bf57fdbbfa25fe55180b44a43c239fbb7f53",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/__init__.py",
+      "sha256": "df8ea2424a214abf404b1a0e1f22e7693867546dcf0b89a1c18873bd2888e1c7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/__init__.py",
+      "sha256": "772e58b9fb5bd4dbb3eb17ba204de6b91a8d569656cb275a145732d618c6cfec",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/__main__.py",
+      "sha256": "0c5920bd49e65e2191b1a200790f68ac9cfdbb5e60103fa2b4fea52b43fa69ca",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/account.py",
+      "sha256": "36348febdd96748726aa07284b0b5f27b4016535b2baf06db637c13938e579e8",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/books.py",
+      "sha256": "5647a32a54751f92d056976447e66bc502e3c651c48407db215ad82c4ab14f18",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/btc_observer.py",
+      "sha256": "669e300f04f35f5b971f5a24a4d2faf8caf4014377b755ef4a02d41b377d4640",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/cli.py",
+      "sha256": "d36f0d38b5caee29dc6d100754c6dae63970a8080580dca44cb485169de30d3c",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/config.py",
+      "sha256": "0110d7466ca480083c22fff7b2d64d1846f4aaacebc5746e79cf6d766c8cdabb",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/detectors.py",
+      "sha256": "2ffba254e941c18331fc2514b0130bbb640e57a495c9815830ca65973f5b88b9",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/execution.py",
+      "sha256": "3abb7d65e3822e445d59d497ed0590ef71e0a7850e0b791f8536757de41f94ba",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/ledger.py",
+      "sha256": "ea933c28f39d44a61ec8fd3f9f8618acbf170a63dd3e82adb8f0b9ebc1dc85f7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/market.py",
+      "sha256": "d53919bbedbe373f93122bc289591dd75f63c989968e4da2b5e925ddfeffeb57",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/paper.py",
+      "sha256": "1a3e2d57beae2dce26a099096c2bf9fa2f58352b0fa41ef899aec3dd42459653",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/payoffs.py",
+      "sha256": "27ac6ca989f9df58f1ce22b05c1fd20b8dbbb8df8655a7f4b28226c742a19b66",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/planner.py",
+      "sha256": "3e53d50289f10c0dde28b26db0c73c46628283110cd54762c6d5c002820aedf3",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/positions.py",
+      "sha256": "d4b0a548a627c015c24334743fd6688680e5b3ee54780baa4617ad5018bb2c0e",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/pricing.py",
+      "sha256": "83b15fa4542e6b2d214a5cd616c96e1b838c5ef6c3536c22f8217dd59536176b",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/recorder.py",
+      "sha256": "5d3a9097186a73249387d88e2f0edb64031380e763255583807a509bbd6d8358",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/replay.py",
+      "sha256": "6e66d2fe25ef0673b2c804c80ab2977aa8dac88646917b8bce4601cfeb7bf16b",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/report.py",
+      "sha256": "7c0ef80432e5289fa61c55e30c1584a625b2897ed48f9615036d033c662e1e79",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/risk.py",
+      "sha256": "a07394afef0d1f602f5952d21392903ad62a0210992f3ab51764344d3ea8e027",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/rules.py",
+      "sha256": "8b44c130932eb0cccafb656cdad4acaa9136b63a2a7290be6ddd076d57292525",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/stream.py",
+      "sha256": "0ee99140b410a1cab6a56c179ec4de46986fefb3ec5fda5bc4568e5fa02762a4",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/universe.py",
+      "sha256": "8bde2083eea052d4378d2120c4cdec14264abd4f71b6afccbd1fc82e637d6acc",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/polymarket_bot/arb/venue.py",
+      "sha256": "75a2daaebdb679170ff364c780776277961e9fa789361120ef3405c5946698f3",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/pyproject.toml",
+      "sha256": "fe3c4aae2e7db0277aaafd2ecefa95443a84fb05a3655c7b16f5ddd6f077cfa0",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/requirements-arb.lock",
+      "sha256": "5f8d733af5146a98b6d60fe1ab3d644e819f33275a00a14a0234fd37bcc5e541",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/tests/arb/test_m1_hot_ws.py",
+      "sha256": "309feaf1cc0026b5cef4d1e2eb9911b07fbe04cdef84374ae0f0f87394a515e7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/recorder_source/tests/arb/test_m1_recording.py",
+      "sha256": "638ecd980f96a19fc99cb4ca6428f8c4c3df7b60fc41a3fb1dc7ce04d8a783bd",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/anomaly_C/seg_00489.jsonl.gz",
+      "sha256": "e63c45eb73c1d4393d21aeb4a093199438c839b3b7caaaf66e54a964578f1205",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/anomaly_C/seg_00490.jsonl.gz",
+      "sha256": "c045778c4b98f23313f39e90d90ae7fee83a5dfeb9e99173388101b8fd770617",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/anomaly_C/seg_00491.jsonl.gz",
+      "sha256": "8e429307e800640f9bde4cd3df1a17786c5f9906c48909ec4ff511d6e52f84f7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00100.jsonl.gz",
+      "sha256": "50db8e3ae7893093db0225eeb02681d0a13de3af260d891d3f079249ffa14508",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00101.jsonl.gz",
+      "sha256": "6a99aa1645f621046a6f2df264e3acf0f5eb08706472085eb3412c13d597f6b0",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00102.jsonl.gz",
+      "sha256": "3389709252c47e25c97d7a93556f14c15d210296dbc77b21daf180592377d692",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00103.jsonl.gz",
+      "sha256": "b17d3a1cc478cd0cf80f641d3def07e3e44c268fbc19dd77cd601b1652790df7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00104.jsonl.gz",
+      "sha256": "93877f922291aea189df71cac5aa3cf9cbdeef0184acb52b15b5875ed06b0126",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00105.jsonl.gz",
+      "sha256": "66d3b2319297ae5db9e132f60239b6edd7e6cdabd72037ac97515e1b81f999e5",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00106.jsonl.gz",
+      "sha256": "76f4ca9c3553cd64e5838ba80c3c18e19f4572fe6f04e146afc20354120ce5bd",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00107.jsonl.gz",
+      "sha256": "4c328f8df540606ca6f11584e761e7789e59af30910f7b65bc89ed20380383be",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00108.jsonl.gz",
+      "sha256": "1596065c1af67457e1e2f58c1a8fccecb878d33dda27f242a945e37bccac25c8",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_A/seg_00109.jsonl.gz",
+      "sha256": "c6e5ac2ea7f0bcc0be5506a7d722a025ffbb45be21cd2e4d4a5c18accdbdf24c",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05693.jsonl.gz",
+      "sha256": "4d0736d1427a3fef4e6875de151e79cc3b9207e8cf3c59c98c2476eb20b54fbe",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05694.jsonl.gz",
+      "sha256": "63030758f7553009aaa510cab63e615a29c84dc892f39c81cf629aea2937b616",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05695.jsonl.gz",
+      "sha256": "4b6eb76802b4a565dfab2945a2d52dc4350d335596ad9fac68a264d0d61ba8f5",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05696.jsonl.gz",
+      "sha256": "2b6c1573b5483fc6f2156608783fe76455192845767d6a706991f238584dd041",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05697.jsonl.gz",
+      "sha256": "a9fe4b0f233a3f9a242cd6c7353a9273b787f89a0f233d89d7a4629f85f74558",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05698.jsonl.gz",
+      "sha256": "982bff2bfa7d0fa8beee56062387319391b26fe70d1d6777cdb1ca71909163e0",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05699.jsonl.gz",
+      "sha256": "0eba70b83fd958f72809eee8a61e7c99817ebe8502bb8ad46a3badbdb3012bdf",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05700.jsonl.gz",
+      "sha256": "b604a0254bfb698a95a96c41c6753685cf8ac3fcbf2d0de49b5b89a799cc27e9",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05701.jsonl.gz",
+      "sha256": "918509bcc318630ac562f1741f73a1f4e06c9d0191c2b284f1c4729dfdc32cd7",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/normal_B/seg_05702.jsonl.gz",
+      "sha256": "6e07034933065b0825079968ac541863604f5d65cc8463c1b9aa691de9e44911",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/samples/unindexed_D/seg_00500.jsonl.gz",
+      "sha256": "5344576a3b3e5a1458a98ec03eceeed54d5b1707372b7a7a8b4c0223308a1128",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/sessions/sess-0001-20261209T001224122193Z.json",
+      "sha256": "fcbfc6866cdc9f7a27041a9e575e6ca2baeb4a88ba21e4b3761a188d1a19aa25",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/sessions/sess-0002-20261209T092123882364Z.json",
+      "sha256": "71f8310d75a1430076b000370bf998338dc571c9a429bee6fc6c76ed92936700",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/statistics/README.md",
+      "sha256": "86d09e8e7c46a685c49bdbb28744ea7f7458760de80596e33a2e7ab58562a28c",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/statistics/event_tag_counts.csv",
+      "sha256": "1a76cd0bdb5d01c2caeac1ac5f7baf0d44976597f33f095f9962d8e8b0a7ee57",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/statistics/hourly_manifest_records_approx.csv",
+      "sha256": "b180acceae5bb9fc7147265e83759932bc9e8e474ec0742f9fb6a2793ef472b4",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/statistics/overview.json",
+      "sha256": "83ab6652b885eaf68753e15e4c22718d5256923ee2814c4fbb5afe00c2584d15",
+      "match": true
+    },
+    {
+      "name": "polymarket_research_sample/statistics/sample_stats.json",
+      "sha256": "dbf174da6b1f34c3ef3a37fb882a85b6af4e99d79e22cc41a7da8461d3118bea",
+      "match": true
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "normal_B",
+  "codec": "gzip3",
+  "target_rate": 0,
+  "target_seconds": null,
+  "records_expected": 24595,
+  "records_admitted": 24595,
+  "records_read": 24595,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 15562533,
+  "payload_size": {
+    "min": 4,
+    "p50": 599,
+    "p95": 608,
+    "p99": 615,
+    "max": 6553
+  },
+  "stored_bytes": 5491957,
+  "logical_bytes": 27124741,
+  "compression_ratio": 4.938993695689897,
+  "send_seconds": 0.645314610999776,
+  "total_write_seconds": 0.6947015109999484,
+  "throughput_records_s": 35403.69440768616,
+  "logical_write_MiB_s": 37.236379108542785,
+  "producer_wait_seconds": 0.5627483510097591,
+  "cpu_process_seconds": 0.6478841649999998,
+  "one_core_percent": 93.2607968661879,
+  "maxrss_before_write_kib": 119796,
+  "maxrss_after_write_kib": 126964,
+  "maxrss_final_kib": 130776,
+  "sequential_read_seconds": 0.19261682400019708,
+  "sequential_read_cpu_seconds": 0.19261629400000002,
+  "logical_read_MiB_s": 134.29859497031845,
+  "strict_replay_seconds": 0.7004626539996934,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false
+  },
+  "random_segment_read_samples": 25,
+  "random_verified_first_record_p50_ms": 8.484737999879144,
+  "random_verified_first_record_p95_ms": 8.97480200001155,
+  "fast_startup_seconds": 0.002608554999824264,
+  "full_scrub_startup_seconds": 0.16877727600012804,
+  "segments": 25,
+  "stats": {
+    "received": 24595,
+    "admitted": 24595,
+    "committed": 24595,
+    "queue_highwater_records": 2000,
+    "queue_highwater_bytes": 1329237,
+    "rejected": 0,
+    "commit_latency_max_ns": 91684439,
+    "failure": null,
+    "session_id": "5a3ac51c77a2420ea130e025cefccf53"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 25,
+      "denominator": 25,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 25,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 25,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000001-632cb747e3b5484382bc53467921a3c5.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000002-dac03b275a3440d983c685e449085edd.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000003-efc540c3d1f64fde9a6870f3dbdc686f.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000004-6e6f8133962b4cc995a486a997e338c2.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000005-10f01b9219e141c682d91e40d168e10c.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000006-b4df95d6f3d244a2baa6325c1d1f4045.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000007-695a6f83dc9a4df98639aec60f87f987.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000008-5245ada35c9e43539e8f10c897fa7ec4.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000009-e3f2c255fa6d4455b394803d3c3d864f.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000010-163503228e014baf8bab6106f7cbc4ea.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000011-16aa0ff00b494bb7bc035e46b7038044.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000012-114470ca86a944c6817db527c9be8809.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000013-29ac82ddeda4407c98517f71bb08d1ef.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000014-7a9b3c28ab8a4243973cc9b895a6aba1.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000015-74c8e81a5d8b4262bfd14d745f5dd96f.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000016-019ed7d01d0d4b8bbd82c917601d05a0.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000017-921545112ff3486c964cdc8a9760f4ca.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000018-1d8c1a55af974cc397b8216127729aac.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000019-089f301a67f54068b7145b6e56c533e5.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000020-d225731453b8405485d0260e0484ddcf.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000021-1fcc258072324c3082bec917a2e148cf.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000022-3e8faf94566d451995959dcec0f2986c.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000023-c75ed2141c5748cb979fad14ac044260.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000024-564a6cb48bb14561b786817fbdfc5b35.seg",
+        "ok": true
+      },
+      {
+        "filename": "5a3ac51c77a2420ea130e025cefccf53-000000025-b7b011f28c6941a6b7329d2313404b04.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "5a3ac51c77a2420ea130e025cefccf53",
+        "state": "CLOSED",
+        "recorded_receive_count": 24595,
+        "committed_records_claimed": 24595,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": null
+}

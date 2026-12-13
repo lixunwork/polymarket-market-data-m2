@@ -1,0 +1,12 @@
+https://gamma-api.polymarket.com/markets/keyset?closed=false&limit=1
+https://api.binance.com/api/v3/time
+https://fapi.binance.com/fapi/v1/time
+curl: (28) Resolving timed out after 5001 milliseconds
+curl: (28) Resolving timed out after 5002 milliseconds
+curl: (28) Resolving timed out after 5001 milliseconds
+http_status=000
+http_status=000
+http_status=000
+curl_exit=28
+curl_exit=28
+curl_exit=28

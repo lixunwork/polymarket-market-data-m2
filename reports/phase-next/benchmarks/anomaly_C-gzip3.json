@@ -1,0 +1,129 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "anomaly_C",
+  "codec": "gzip3",
+  "target_rate": 0,
+  "target_seconds": null,
+  "records_expected": 6194,
+  "records_admitted": 6194,
+  "records_read": 6194,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 4894791,
+  "payload_size": {
+    "min": 4,
+    "p50": 614,
+    "p95": 622,
+    "p99": 625,
+    "max": 1158192
+  },
+  "stored_bytes": 1472289,
+  "logical_bytes": 7797612,
+  "compression_ratio": 5.29625093986303,
+  "send_seconds": 0.12584180299973013,
+  "total_write_seconds": 0.1915435589999106,
+  "throughput_records_s": 32337.292009922876,
+  "logical_write_MiB_s": 38.82345265237889,
+  "producer_wait_seconds": 0.09682756600841458,
+  "cpu_process_seconds": 0.1676267039999999,
+  "one_core_percent": 87.513620857425,
+  "maxrss_before_write_kib": 107604,
+  "maxrss_after_write_kib": 115412,
+  "maxrss_final_kib": 116252,
+  "sequential_read_seconds": 0.05208269200011273,
+  "sequential_read_cpu_seconds": 0.05207435000000005,
+  "logical_read_MiB_s": 142.78029817823312,
+  "strict_replay_seconds": 0.18773212699989017,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false
+  },
+  "random_segment_read_samples": 7,
+  "random_verified_first_record_p50_ms": 8.558536999771604,
+  "random_verified_first_record_p95_ms": 9.274563999952079,
+  "fast_startup_seconds": 0.0017869600001176877,
+  "full_scrub_startup_seconds": 0.047143888999926276,
+  "segments": 7,
+  "stats": {
+    "received": 6194,
+    "admitted": 6194,
+    "committed": 6194,
+    "queue_highwater_records": 2000,
+    "queue_highwater_bytes": 2386280,
+    "rejected": 0,
+    "commit_latency_max_ns": 85345092,
+    "failure": null,
+    "session_id": "d86c680fd15c40fc809e8011bdb4a630"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 7,
+      "denominator": 7,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 7,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 7,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000001-b346989c072444efb8e1be848e2ffc14.seg",
+        "ok": true
+      },
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000002-790a264fbe674f92936d59fce3da0051.seg",
+        "ok": true
+      },
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000003-1cbc16ababbe4e32a5bfaab7e689f3aa.seg",
+        "ok": true
+      },
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000004-74b1c14e9f334a278a95fcd9a820fb28.seg",
+        "ok": true
+      },
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000005-c3d2dcb4493d4beb94991294844800e5.seg",
+        "ok": true
+      },
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000006-fd8f232f81684b04a4fbc3b0aacc2d16.seg",
+        "ok": true
+      },
+      {
+        "filename": "d86c680fd15c40fc809e8011bdb4a630-000000007-ce57c283ce784732b1165b57b67bf34f.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "d86c680fd15c40fc809e8011bdb4a630",
+        "state": "CLOSED",
+        "recorded_receive_count": 6194,
+        "committed_records_claimed": 6194,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": null
+}

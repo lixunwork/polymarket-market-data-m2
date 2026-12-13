@@ -1,0 +1,201 @@
+{
+  "scope": "real M1 WS bytes only; sandbox; M1 completeness NOT certified; no historical strategy use",
+  "group": "normal_B",
+  "codec": "zstd3",
+  "target_rate": 0,
+  "target_seconds": null,
+  "records_expected": 24595,
+  "records_admitted": 24595,
+  "records_read": 24595,
+  "byte_mismatches": 0,
+  "strict_replay_mismatches": 0,
+  "payload_bytes": 15562533,
+  "payload_size": {
+    "min": 4,
+    "p50": 599,
+    "p95": 608,
+    "p99": 615,
+    "max": 6553
+  },
+  "stored_bytes": 3766588,
+  "logical_bytes": 27124741,
+  "compression_ratio": 7.201409073676229,
+  "send_seconds": 0.4977590579997013,
+  "total_write_seconds": 0.5410338089996003,
+  "throughput_records_s": 45459.266298861134,
+  "logical_write_MiB_s": 47.812481217584484,
+  "producer_wait_seconds": 0.4163042020040848,
+  "cpu_process_seconds": 0.49741153299999996,
+  "one_core_percent": 91.93723658780951,
+  "maxrss_before_write_kib": 119508,
+  "maxrss_after_write_kib": 128480,
+  "maxrss_final_kib": 132832,
+  "sequential_read_seconds": 0.14904929600015748,
+  "sequential_read_cpu_seconds": 0.1489577350000002,
+  "logical_read_MiB_s": 173.554451614748,
+  "strict_replay_seconds": 0.539644920000228,
+  "strict_gate": {
+    "mode": "strict",
+    "local_integrity_passed": true,
+    "issues": [],
+    "upstream_complete_proven": false,
+    "strict_research_admission": false
+  },
+  "random_segment_read_samples": 25,
+  "random_verified_first_record_p50_ms": 5.778619000011531,
+  "random_verified_first_record_p95_ms": 5.953976999990118,
+  "fast_startup_seconds": 0.002424832999622595,
+  "full_scrub_startup_seconds": 0.14111616300033347,
+  "segments": 25,
+  "stats": {
+    "received": 24595,
+    "admitted": 24595,
+    "committed": 24595,
+    "queue_highwater_records": 2000,
+    "queue_highwater_bytes": 1329237,
+    "rejected": 0,
+    "commit_latency_max_ns": 67213295,
+    "failure": null,
+    "session_id": "6cc8a273a7cf4a089bdf896d8b1922c7"
+  },
+  "errors": [],
+  "audit": {
+    "scope": "local bytes; offline or quiescent view only; no strict admission",
+    "active_sessions": 0,
+    "manifest_coverage_of_physical_final_files": {
+      "numerator": 25,
+      "denominator": 25,
+      "unindexed_or_not_committed": 0
+    },
+    "manifest_committed": 25,
+    "missing_committed_files": [],
+    "duplicate_final_and_partial": [],
+    "unindexed_artifacts": [],
+    "unresolved_unindexed_artifacts": [],
+    "quarantined_segments": [],
+    "hash_checks": {
+      "matched": 25,
+      "failed": 0,
+      "unchecked": 0
+    },
+    "verification": [
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000001-7151f534527d46dfbf1febe7f2ca76e0.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000002-5a1558334789435295465a28e434300f.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000003-e445a4dcb81441f39dfcfff8c14f757c.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000004-cca931305fd64a43b75980d0731997e9.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000005-8150ebe97331415d95484fa436908f3e.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000006-3c3d8c10e0a442a9b0bff9aa206bda60.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000007-51f93859562f4cfb8afbba17ede0aa8a.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000008-3ff2f8ba9dd041d697e6de46441236a1.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000009-df43a1715bfd40b1a74287adc21572b6.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000010-118b4b7aa6a34900b59dd0e7a80d3cde.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000011-e2a87f1b81f348ba9723145d8b3afeb3.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000012-b09f28a476064f319d1f292c538821fa.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000013-ac7a7a6f2a9b4fe6a95986352e190964.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000014-6e3a0f3809744f0a947972eae412a5b5.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000015-68c3b3c9123d4afb9beb14be29ac1fba.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000016-87c94afc13a844d788b38d143caf8d4b.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000017-837acc2735db4097aa4669b1117ad51a.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000018-c42355fa93a047038f6ea5adda3b9c52.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000019-14000d6c06954351aaa36a97f9228f20.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000020-5e166f075975471f917d093174d19cfe.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000021-561b605baeb64b9e8b23e623e6618639.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000022-3391632d35284ec4bc4a8088cc948c4f.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000023-45aade3564cd4eb0a612dbf30ccd1b53.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000024-c5056f3621d34c36bb86255b4d50a5e4.seg",
+        "ok": true
+      },
+      {
+        "filename": "6cc8a273a7cf4a089bdf896d8b1922c7-000000025-8ccfc58d90d440469b212f9f375e3c21.seg",
+        "ok": true
+      }
+    ],
+    "sessions": [
+      {
+        "session_id": "6cc8a273a7cf4a089bdf896d8b1922c7",
+        "state": "CLOSED",
+        "recorded_receive_count": 24595,
+        "committed_records_claimed": 24595,
+        "quarantined_records_claimed": 0,
+        "prepared_records_claimed": 0,
+        "known_received_tail_not_indexed": 0,
+        "crash_tail_unknown": false,
+        "upstream_complete_proven": false,
+        "reason": null
+      }
+    ],
+    "issues": [],
+    "strict_admission": false
+  },
+  "zstd_version": "1.5.7"
+}

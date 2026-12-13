@@ -1,0 +1,90 @@
+"""Independent heartbeat and storage watchdog for the two user services."""
+
+import json
+import time
+import logging
+import shutil
+import sys
+from pathlib import Path
+from .service import log_to, atomic
+
+
+def check(root, now):
+    alerts = []
+    status = {}
+    for key, path in [("l0", root / "l0.json"), ("l1", root / "derived/l1.json")]:
+        try:
+            state = json.loads(path.read_text())
+            if not 0 <= now - state["utc_ns"] < 15e9:
+                alerts.append(key + " heartbeat stale or clock jump")
+            status[key] = state
+        except (OSError, ValueError, KeyError, TypeError):
+            alerts.append(key + " heartbeat missing or corrupt")
+    a = status.get("l0", {})
+    b = status.get("l1", {})
+    if a:
+        if a.get("failure") or a.get("phase") != "running":
+            alerts.append("L0 stopped")
+        if a.get("blocked"):
+            alerts.append("endpoint blocked")
+        alerts.extend(a.get("alerts", []))
+        if a.get("stats", {}).get("rejected"):
+            alerts.append("ingress rejection")
+        if (
+            a.get("queued", 0) >= a.get("capacity", 4096) * 0.8
+            or a.get("queued_bytes", 0) >= a.get("byte_capacity", 67108864) * 0.8
+        ):
+            alerts.append("queue >=80%")
+        if a.get("expired"):
+            alerts.append("expired market in last plan")
+        if not a.get("selected"):
+            alerts.append("empty market selection")
+        if b and (
+            b.get("session") != a.get("session")
+            or a.get("stats", {}).get("committed", 0) - b.get("seq", 0) > 20000
+        ):
+            alerts.append("L1 lag or session mismatch")
+    if b:
+        try:
+            if b.get("missing_snapshots") or a.get("planned_tokens") != b.get(
+                "planned_tokens"
+            ):
+                alerts.append("planned tokens without confirmed snapshots")
+            if b.get("pending_snapshots", 0):
+                alerts.append("snapshot pending")
+            if b.get("polluted", 0) or b.get("resync"):
+                alerts.append("polluted or resync pending")
+            for k, target in [("strict_events", 0.80), ("quote_checks", 0.999)]:
+                m = b.get(k, {})
+                if not m.get("denominator"):
+                    alerts.append(k + " no evidence")
+                elif m["numerator"] < target * m["denominator"]:
+                    alerts.append(k + " below minimum")
+            grade = b.get("grades", {})
+            if grade.get("polymarket.C"):
+                alerts.append("C events observed")
+            if not b.get("rest_checks", {}).get("numerator"):
+                alerts.append("no aligned full depth")
+            if b.get("rest_checks", {}).get("failed", 0):
+                alerts.append("full depth mismatch")
+        except (TypeError, KeyError, AttributeError):
+            alerts.append("quality metrics corrupt")
+    if shutil.disk_usage(root).free < 36 * 1024**3:
+        alerts.append("disk warning")
+    return dict(utc_ns=now, alerts=alerts, ok=not alerts, strict_release=False)
+
+
+def main():
+    root = Path(sys.argv[1])
+    log_to(root, "monitor")
+    while True:
+        report = check(root, time.time_ns())
+        atomic(root / "health.json", report)
+        logging.info("M2 HEALTH %s", json.dumps(report))
+        if not report["ok"]:
+            logging.error("M2 ALERT %s", report["alerts"])
+        time.sleep(10)
+
+
+if __name__ == "__main__":
+    main()

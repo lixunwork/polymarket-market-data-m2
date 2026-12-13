@@ -1,0 +1,30 @@
+test_absolute_size_delete_and_fixed_tokens (test_core.LocalCase.test_absolute_size_delete_and_fixed_tokens) ... ok
+test_best_mismatch_rejects_batch (test_core.LocalCase.test_best_mismatch_rejects_batch) ... ok
+test_byte_capacity_and_oversize (test_core.LocalCase.test_byte_capacity_and_oversize) ... {"alert": "M2_RECORDING_STOPPED", "reason": "oversize message or queue capacity exceeded", "session_id": "f0db540ce45048c79679f1b7e2755a0b", "last_received_seq": 1}
+ok
+test_depth_compare_checks_nonbest (test_core.LocalCase.test_depth_compare_checks_nonbest) ... ok
+test_disconnect_requires_new_snapshot_and_new_candidate (test_core.LocalCase.test_disconnect_requires_new_snapshot_and_new_candidate) ... ok
+test_disk_reserve (test_core.LocalCase.test_disk_reserve) ... {"alert": "M2_RECORDING_STOPPED", "reason": "writer failure: StorageError: disk reserve reached; recording stopped", "session_id": "34dc1b7e8eac4067ad0b45d9acf50688", "last_received_seq": 1}
+ok
+test_duplicate_final_and_partial_quarantined (test_core.LocalCase.test_duplicate_final_and_partial_quarantined) ... ok
+test_duplicate_writer_cross_process (test_core.LocalCase.test_duplicate_writer_cross_process) ... ok
+test_duplicate_writer_refused (test_core.LocalCase.test_duplicate_writer_refused) ... ok
+test_enospc_before_prepare (test_core.LocalCase.test_enospc_before_prepare) ... {"alert": "M2_RECORDING_STOPPED", "reason": "writer failure: OSError: [Errno 28] injected disk full", "session_id": "fd06f239520f42bfa4516efda500612b", "last_received_seq": 1}
+ok
+test_exact_bytes_and_segment_boundaries (test_core.LocalCase.test_exact_bytes_and_segment_boundaries) ... ok
+test_feed_fake_connection_records_exact_bytes_and_disconnect (test_core.LocalCase.test_feed_fake_connection_records_exact_bytes_and_disconnect) ... ok
+test_invalid_multi_token_delta_atomic (test_core.LocalCase.test_invalid_multi_token_delta_atomic) ... ok
+test_l1_process_can_read_commits_while_l0_open (test_core.LocalCase.test_l1_process_can_read_commits_while_l0_open) ... ok
+test_metadata_observation_not_effective_time (test_core.LocalCase.test_metadata_observation_not_effective_time) ... ok
+test_queue_overflow_fails_closed (test_core.LocalCase.test_queue_overflow_fails_closed) ... {"alert": "M2_RECORDING_STOPPED", "reason": "oversize message or queue capacity exceeded", "session_id": "9ac7b3694ce848dfa8a35feeb0e370ee", "last_received_seq": 3}
+ok
+test_real_sigkill_commit_boundaries (test_core.LocalCase.test_real_sigkill_commit_boundaries) ... ok
+test_rest_snapshot_does_not_replace_ws (test_core.LocalCase.test_rest_snapshot_does_not_replace_ws) ... ok
+test_restart_session_and_connection_sequence (test_core.LocalCase.test_restart_session_and_connection_sequence) ... ok
+test_truncated_committed_segment_not_rehashed_as_valid (test_core.LocalCase.test_truncated_committed_segment_not_rehashed_as_valid) ... ok
+test_unindexed_file_is_evidence_not_admitted (test_core.LocalCase.test_unindexed_file_is_evidence_not_admitted) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.702s
+
+OK

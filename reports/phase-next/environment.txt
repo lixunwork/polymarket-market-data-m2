@@ -1,0 +1,16 @@
+=== local sandbox; not Sony ===
+Sat Dec 12 05:20:48 UTC 2026
+Linux d74e74a3b1f7 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux
+Python 3.13.5
+CPU(s):                                  5
+Model name:                              AMD EPYC 9V74 80-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           5.8Gi       1.1Gi       4.8Gi        12Ki        64Mi       4.7Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+overlay          32G  191M   30G   1% /
+=== SSH attempt ===
+bash: line 25: ssh: command not found
+ssh_exit=127
+=== clock ===
+{"utc_start_ns": 1797052848960184412, "mono_start_ns": 2817022610898, "ntp_synchronized": null, "ntp_offset_ns": null, "ntp_uncertainty_estimate_ns": null, "source": "unavailable", "uncertainty_is_hard_bound": false, "utc_end_ns": 1797052848973044014, "mono_end_ns": 2817035468016}
