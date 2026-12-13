@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 from .service import log_to, atomic
-from .readiness import decide
+from .readiness import decide, evaluate_full_depth
 
 
 def release_status(checks, strict):
@@ -121,6 +121,7 @@ def check(root, now):
         session=a.get("session"),
         l0_committed=a.get("stats", {}).get("committed"),
         l1_seq=b.get("seq"),
+        full_depth=evaluate_full_depth(b.get("rest_checks")),
         backlog=b.get("backlog", {}),
         recent_alerts=a.get("recent_alerts", []),
         release_evaluation="scripts/phase8_review.py after verified stop",

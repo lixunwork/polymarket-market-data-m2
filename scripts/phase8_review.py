@@ -4,7 +4,7 @@ import argparse, collections, json, sqlite3, tempfile, shutil
 from contextlib import closing
 from pathlib import Path
 from m2.focus import report, load
-from m2.readiness import coverage, budget, GiB
+from m2.readiness import coverage, budget, evaluate_full_depth, GiB
 from m2.monitor import release_status
 from m2.service import atomic
 from verify_phase7 import check_windows
@@ -101,7 +101,11 @@ def assess(src, dest, summary, groups, guard, tests):
         and all(x.get("session") == l0["session"] for x in logs)
         and all(0 < y["utc_ns"] - x["utc_ns"] < 15e9 for x, y in zip(logs, logs[1:]))
         and active[-1].get("engineering_live_ok") is True
-        and 0 <= l0["utc_ns"] - active[-1]["utc_ns"] < 15e9
+        and 0 <= l0["utc_ns"] - (drain or active)[-1]["utc_ns"] < 15e9
+        and (
+            l0.get("stopping_since_ns") is None
+            or 0 <= l0["utc_ns"] - l0["stopping_since_ns"] < 15e9
+        )
         and not l0["alerts"]
         and not l0["blocked"]
     )
@@ -151,17 +155,19 @@ def assess(src, dest, summary, groups, guard, tests):
         )
         and tests.read_text().strip().endswith("OK"),
     )
+    full_depth_eval = evaluate_full_depth(b["rest_checks"])
     strict = dict(
         A_events=(b["strict_events"]["ratio"] or 0) >= 0.8,
         A_joint=selected["A_ns"] >= 0.90 * selected["planned_ns"],
         quotes=(b["quote_checks"]["ratio"] or 0) >= 0.999,
-        full_depth=b["rest_checks"]["numerator"] > 0 and not b["rest_checks"]["failed"],
+        full_depth=full_depth_eval["FULL_DEPTH_PASSED"],
         no_C=not summary["grades"]["C"],
         source_integrity=all(x["upstream_complete_proven"] for x in audit["sessions"]),
         all_alerts_clear=bool(logs and logs[-1]["ok"]),
     )
     result = dict(
         gates=release_status(checks, strict),
+        full_depth=full_depth_eval,
         coverage=selected,
         budget=disk,
         compression=compress,

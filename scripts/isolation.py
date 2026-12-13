@@ -14,7 +14,7 @@ def main():
     a.add_argument("--compact", action="store_true")
     a.add_argument("--busy", action="store_true")
     a.add_argument("--checkpoint", action="store_true")
-    a.add_argument("--seconds", type=int, choices=range(24, 241), default=48)
+    a.add_argument("--seconds", type=int, choices=range(24, 871), default=48)
     a.add_argument("--pause", type=int, choices=range(4, 21), default=15)
     a.add_argument("--steady", type=int, choices=range(0, 61), default=0)
     args = a.parse_args()
