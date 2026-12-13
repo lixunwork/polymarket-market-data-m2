@@ -7,6 +7,13 @@ import shutil
 import sys
 from pathlib import Path
 from .service import log_to, atomic
+from .readiness import decide
+
+
+def release_status(checks, strict):
+    """Post-stop evidence only. Operational health never substitutes for admission."""
+    gates = decide(checks, strict)
+    return dict(gates, strict_release=gates["STRICT_RESEARCH_READY"])
 
 
 def check(root, now):
@@ -23,7 +30,12 @@ def check(root, now):
     a = status.get("l0", {})
     b = status.get("l1", {})
     if a:
-        if a.get("failure") or a.get("phase") != "running":
+        if a.get("phase") == "stopping" and not a.get("failure"):
+            alerts.append("L0 stopping")
+            start = a.get("stopping_since_ns")
+            if type(start) != int or not 0 <= now - start < 15e9:
+                alerts.append("shutdown stalled or clock jump")
+        elif a.get("failure") or a.get("phase") != "running":
             alerts.append("L0 stopped")
         if a.get("blocked"):
             alerts.append("endpoint blocked")
@@ -71,7 +83,48 @@ def check(root, now):
             alerts.append("quality metrics corrupt")
     if shutil.disk_usage(root).free < 36 * 1024**3:
         alerts.append("disk warning")
-    return dict(utc_ns=now, alerts=alerts, ok=not alerts, strict_release=False)
+    # Original alerts and thresholds are retained. Strict admission needs
+    # full-run evidence, which a heartbeat alone can never supply.
+    quality = {
+        "C events observed",
+        "quote_checks below minimum",
+        "strict_events below minimum",
+        "quote_checks no evidence",
+        "strict_events no evidence",
+        "no aligned full depth",
+        "full depth mismatch",
+        "polluted or resync pending",
+        "snapshot pending",
+        "planned tokens without confirmed snapshots",
+    }
+    operational = [x for x in alerts if x not in quality]
+    if not a.get("session") or not b.get("session") or not b.get("seq"):
+        operational.append("session or progress unverified")
+    # All-run history, boot identities and capacity are unavailable live.
+    # Do not let one green heartbeat imply research authorization.
+    pending = release_status(
+        {"monitor": not operational}, {"all_alerts_clear": not alerts}
+    )
+    return dict(
+        utc_ns=now,
+        alerts=alerts,
+        ok=not alerts,
+        strict_release=pending["strict_release"],
+        ENGINEERING_TRIAL_READY=pending["ENGINEERING_TRIAL_READY"],
+        STRICT_RESEARCH_READY=pending["STRICT_RESEARCH_READY"],
+        evaluation="awaiting_stopped_audit",
+        scope="heartbeat_only",
+        operational_alerts=operational,
+        data_alerts=[x for x in alerts if x in quality],
+        engineering_live_ok=not operational,
+        l0_phase=a.get("phase"),
+        session=a.get("session"),
+        l0_committed=a.get("stats", {}).get("committed"),
+        l1_seq=b.get("seq"),
+        backlog=b.get("backlog", {}),
+        recent_alerts=a.get("recent_alerts", []),
+        release_evaluation="scripts/phase8_review.py after verified stop",
+    )
 
 
 def main():

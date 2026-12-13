@@ -77,7 +77,11 @@ class Runtime:
         self.blocked = set()
         self.fees = {}
         self.errors = []
+        self.active_errors = set()
         self.refresh = set()
+        self.damage = {}
+        self.preview = {}
+        self.reset_at = {}
         self.last_refresh = 0
         self.last_by_shard = {}
         self.failed_specs = set()
@@ -89,6 +93,7 @@ class Runtime:
     def alert(self, msg):
         logging.error("%s", msg)
         self.errors = (self.errors + [msg])[-10:]
+        self.active_errors.add(msg)
         self.record("alert", {"message": msg})
 
     async def pause(self, n):
@@ -119,6 +124,27 @@ class Runtime:
         shard = tuple(sorted((spec[2] or {}).get("assets_ids", [])))
 
         def refresh(conn):
+            if self.cfg.get("local_repair") and conn in self.refresh:
+                if spec is self.switching:
+                    return False
+                now = time.monotonic()
+                # Never tear down a healthy group for a single leg.
+                wanted = set(spec[2]["assets_ids"])
+                bad = wanted.intersection(self.damage.get(conn, ()))
+                self.reset_at = {
+                    k: t
+                    for k, t in self.reset_at.items()
+                    if now - t < (5 if self.cfg.get("repair_two_sided") else 12)
+                }
+                ids = {t for t in bad if t not in self.reset_at}
+                if ids:
+                    self.refresh.discard(conn)
+                    self.reset_at.update(dict.fromkeys(ids, now))
+                    self.record(
+                        "targeted_repair", dict(connection=conn, tokens=sorted(ids))
+                    )
+                    return ids
+                return False
             if (
                 spec is self.switching
                 or conn not in self.refresh
@@ -246,7 +272,9 @@ class Runtime:
                     state = json.loads(stream.read(262144))
                 if (
                     state["session"] == self.rec.session
-                    and state["seq"] > marker
+                    # Processing the marker itself suffices if all target
+                    # snapshots already arrived on this live connection.
+                    and state["seq"] >= marker
                     and 0 <= time.time_ns() - state["utc_ns"] < 4e9
                 ):
                     for conn, tokens in state["snapshots"].items():
@@ -269,18 +297,92 @@ class Runtime:
         self.feeds[new] = self.feeds.pop(old)
         self.specs[new] = self.specs.pop(old)
 
+    async def prewarm(self, boundary):
+        if self.preview or not self.members or self.stop.is_set():
+            return
+        old = tuple(
+            sorted(
+                t
+                for m in self.members.values()
+                if m["pool"] == "A"
+                for t in m["outcomes"]
+            )
+        )
+        if len(old) != 16 or old not in self.feeds:
+            return
+        response = await self.get(core_url(boundary))
+        if not response or time.time() >= boundary or self.stop.is_set():
+            return
+        now = time.time_ns()
+        candidate = catalog(
+            response[0]["markets"],
+            [],
+            now,
+            self.cfg,
+            self.scout,
+            target_period=boundary,
+        )
+        members = candidate["members"]
+        if candidate["missing_core"] or len(members) != 8:
+            self.record("preview_incomplete", candidate)
+            return
+        extra = {c: m for c, m in members.items() if c not in self.members}
+        ids = {t for m in extra.values() for t in m["outcomes"]}
+        if (
+            not ids
+            or ids.intersection(self.tokens())
+            or len(ids) + len(old) > self.cfg["token_cap"]
+            or len(extra) + len(self.members) > self.cfg["condition_cap"]
+        ):
+            return
+        self.preview = extra
+        self.record(
+            "preview_begin",
+            dict(boundary=boundary, old=old, added=sorted(ids), candidate=candidate),
+        )
+        for change in transitions({}, extra, now):
+            self.record("membership", change)
+        self.specs[old][2]["assets_ids"] = sorted(set(old) | ids)
+
     async def install_plan(self, result, now):
-        self.record("selection", result)
         new = result["members"]
+        if self.cfg.get("local_repair"):
+            core = {t for m in new.values() if m["pool"] == "A" for t in m["outcomes"]}
+            if len(core) != 16 or not any(
+                set(c["tokens"]) == core for c in result["plan"]["connections"]
+            ):
+                self.record("incomplete_plan", result)
+                self.alert("core shard missing, retaining previous plan")
+                return
+        self.record("selection", result)
         changes = list(transitions(self.members, new, now))
         specs = feeds_from_plan(result["plan"])
         wanted = {
             tuple(sorted(s[2]["assets_ids"])): s for s in specs if s[0] == "polymarket"
         }
         for change in changes:
-            if change["action"] == "join":
+            if change["action"] == "join" and change["cid"] not in self.preview:
                 self.record("membership", change)
         await self.handover(wanted, result)
+        if self.preview and any(
+            m["pool"] == "A" for c, m in new.items() if c not in self.members
+        ):
+            self.record(
+                "preview_end",
+                dict(
+                    joined=sorted(self.preview.keys() & new.keys()),
+                    unused=sorted(self.preview.keys() - new.keys()),
+                ),
+            )
+            for c, m in self.preview.items():
+                if c not in new:
+                    self.record(
+                        "membership",
+                        dict(
+                            action="exit", cid=c, market=m, reason="preview superseded"
+                        ),
+                    )
+            self.preview = {}
         await self.retire(
             [k for k in self.feeds if isinstance(k, tuple) and k not in wanted]
         )
@@ -289,6 +391,25 @@ class Runtime:
                 self.record("membership", change)
         self.members = new
         self.selection = result
+        if (
+            not result["missing_core"]
+            and result.get("fetch_complete_within_limit") is True
+            and new
+            and all(m["close_ns"] > time.time_ns() for m in new.values())
+        ):
+            for msg in sorted(
+                self.active_errors.intersection(
+                    {
+                        "discovery incomplete",
+                        "core shard missing, retaining previous plan",
+                        "incomplete discovery, no silent removal of existing group",
+                    }
+                )
+            ):
+                self.record(
+                    "alert_resolved", dict(message=msg, plan=result["plan"]["plan_id"])
+                )
+                self.active_errors.remove(msg)
         self.watch = result["scouts"]
         self.scout.prune(self.watch)
         self.fees = {t: f for t, f in self.fees.items() if t in self.tokens()}
@@ -329,6 +450,9 @@ class Runtime:
                 )
                 if early and not self.stop.is_set():
                     await self.install_plan(early, now)
+            boundary = (query // 300 + 1) * 300
+            if 0 < boundary - time.time() <= self.cfg.get("preview_seconds", 0):
+                await self.prewarm(boundary)
             if (
                 self.cfg.get("overlap_seconds")
                 and self.members
@@ -346,6 +470,8 @@ class Runtime:
             cursor = None
             ok = bool(core)
             for _ in range(self.cfg["pages"]):
+                if self.stop.is_set():
+                    return
                 page = await self.get(page_url(self.cfg["page_size"], cursor))
                 if not page:
                     ok = False
@@ -459,6 +585,12 @@ class Runtime:
                         isinstance(i, str) and len(i) == 32 for i in ids
                     ):
                         self.refresh = set(ids)
+                        self.damage = tail.get("damaged", {})
+                        if (
+                            self.cfg.get("local_repair")
+                            and tail.get("backlog", {}).get("queued", 0) > 0
+                        ):
+                            self.refresh.clear()
             except (OSError, KeyError, TypeError, ValueError, AttributeError):
                 self.refresh.clear()
             if free < self.cfg["reserve_bytes"] + 128 * 1024**2:
@@ -468,16 +600,20 @@ class Runtime:
                 or self.rec.pending_bytes >= 0.8 * self.rec.q_limit
             ):
                 self.alert("queue >=80%")
+        if phase == "stopping" and free < self.cfg["reserve_bytes"] + 128 * 1024**2:
+            self.rec.fail("disk safety reserve")
         result = dict(
             resources(),
             phase=phase,
+            stopping_since_ns=getattr(self, "stopping_since_ns", None),
             stats=dict(self.rec.stats),
             capacity=self.rec.q.maxsize,
             byte_capacity=self.rec.q_limit,
             queued=self.rec.q.qsize(),
             queued_bytes=self.rec.pending_bytes,
             free=free,
-            alerts=self.errors,
+            alerts=sorted(self.active_errors),
+            recent_alerts=self.errors,
             blocked=sorted(self.blocked),
             selected=len(self.members),
             expired=sum(m["close_ns"] <= time.time_ns() for m in self.members.values()),
@@ -520,9 +656,23 @@ class Runtime:
             raise
         finally:
             self.stop.set()
-            results = await asyncio.gather(*tasks, return_exceptions=True)
-            await self.retire(list(self.feeds))
-            for cid, m in self.members.items():
+            # Stop accepting new WS work before waiting for outstanding REST.
+            # Keep watchdog visibility without pretending that recording continues.
+            self.stopping_since_ns = time.time_ns()
+            for flag, _ in self.feeds.values():
+                flag.set()
+
+            async def finish():
+                results = await asyncio.gather(*tasks, return_exceptions=True)
+                await self.retire(list(self.feeds))
+                return results
+
+            drain = asyncio.create_task(finish())
+            while not drain.done():
+                self.health("stopping")
+                await asyncio.wait({drain}, timeout=1)
+            results = await drain
+            for cid, m in {**self.members, **self.preview}.items():
                 self.record(
                     "membership",
                     dict(action="exit", cid=cid, market=m, reason="session ended"),

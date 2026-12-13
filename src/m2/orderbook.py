@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-import copy
+import copy, time
 import json
 import hashlib
 import urllib.parse
@@ -68,7 +68,8 @@ class Rebuilder:
         for b in self.books.values():
             if conn is None or b.connection==conn or b.connection is None: b.invalidate(reason,state)
 
-    def apply(self,h,payload):
+    def apply(self,h,payload,request=None):
+        self.parse_ns=0
         session=h['session_id']; seq=h['record_seq']; conn=(session,h['connection_id'])
         if self.session!=session:
             self.invalidate('session changed','DISCONNECTED'); self.session=session; self.last_seq=0; self.frames={}; self.subscriptions.clear()
@@ -78,6 +79,8 @@ class Rebuilder:
         self.last_check=None
         self.last_error=None
         self.conflicts=[]
+        self.parents={}
+        self.events=None
         self.quote_trace={}  # Per-frame diagnostics only, never part of admission.
         observation=self.rest.consume(h,payload)
         if observation is not None and h['source']=='polymarket': self.last_check=self.compare_recorded_depth(observation)
@@ -85,7 +88,7 @@ class Rebuilder:
         if h['stream_type'] in ('disconnect','gap','connection_open','subscription_attempt','unsubscribe_attempt'):
             action=h['stream_type']
             if action in ('subscription_attempt','unsubscribe_attempt'):
-                data=json.loads(payload)
+                data=request if request is not None else json.loads(payload)
                 ids=set(data['assets_ids'])
                 if action=='subscription_attempt' and data.get('operation')!='subscribe':
                     self.invalidate(action,'DISCONNECTED',conn)
@@ -119,15 +122,20 @@ class Rebuilder:
             if conn in self.subscriptions and token not in self.subscriptions[conn]: raise ValueError('unsubscribed token')
             if token not in staged:
                 old=self.books[token]
+                self.parents[token]=old
                 staged[token]=copy.copy(old)
-                staged[token].bids=old.bids.copy();staged[token].asks=old.asks.copy()
+                # Ladders remain immutable until the sole permitted mutation.
             return staged[token]
         def check_book(b):
             bid,ask=b.best()
             if bid is not None and ask is not None and bid>=ask: raise ValueError('crossed/locked reconstructed book')
+            return bid,ask
         try:
-            obj=json.loads(payload,parse_float=Decimal)
+            tick=time.monotonic_ns()
+            try: obj=json.loads(payload,parse_float=Decimal)
+            finally: self.parse_ns=time.monotonic_ns()-tick
             events=obj if isinstance(obj,list) else [obj]
+            self.events=events
             if not events: raise ValueError('empty frame')
             mutations=[]
             for e in events:
@@ -173,7 +181,8 @@ class Rebuilder:
                         if side not in ('BUY','SELL'): raise ValueError('invalid side')
                         if b.state!='SYNCING' or b.connection!=conn: raise ValueError('delta without current snapshot')
                         if ts<b.exchange_timestamp_ms: raise ValueError('stale delta')
-                        d=b.bids if side=='BUY' else b.asks
+                        if side=='BUY': d=b.bids=b.bids.copy()
+                        else: d=b.asks=b.asks.copy()
                         if q: d[p]=q
                         else: d.pop(p,None)
                         if e.get('market') is not None and b.condition_id is not None and e['market']!=b.condition_id: raise ValueError('condition identity changed')
@@ -201,12 +210,11 @@ class Rebuilder:
                         else: raise ValueError('parameter/lifecycle change without known token')
                 else: raise ValueError('unknown event type')
             if self.conflicts: raise ValueError('same-marker full-depth mismatch')
-            for b in staged.values():
-                if b.state=='SYNCING': check_book(b)
+            tops={b.token:check_book(b) for b in staged.values() if b.state=='SYNCING'}
             mismatch=False
             for token,expected in best_checks.items():
                 if staged[token].state!='SYNCING': continue
-                actual=staged[token].best()
+                actual=tops[token]
                 if None in actual and all(x==y or (x is None and y==i) for i,(x,y) in enumerate(zip(actual,expected))):
                     # Empty side 0/1 indicators are not actual quotes. Never credit these.
                     self.quote_trace[token]=('empty_side', actual, expected)

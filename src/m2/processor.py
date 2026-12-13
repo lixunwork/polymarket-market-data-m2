@@ -19,6 +19,9 @@ from .admission import Intervals, mirror, admission
 from . import checkpoint, timing
 from .recorder import boot_id
 from .trust import Trust, daily
+from concurrent.futures import ThreadPoolExecutor
+from . import l1perf
+from .l1perf import clock
 from .codec import pack, unpack
 from .service import atomic, resources, log_to
 
@@ -55,6 +58,30 @@ def asof(db, session, subject, kind, seq, *, raw=None):
     if not row:
         return None
     obj = json.loads(unpack(row[1]) if isinstance(row[1], bytes) else row[1])
+    if "l0_control" in obj and kind in ("selection", "membership"):
+        if raw is None:
+            raise ValueError("compact control lookup requires L0")
+        pos = obj["l0_control"]
+        with contextlib.closing(manifest_read(raw)) as m:
+            seg = m.execute(
+                "select * from segments where session_id=? and first_seq<=? and last_seq>=? and status='COMMITTED'",
+                (session, pos, pos),
+            ).fetchone()
+            if not seg or pos > seq:
+                raise ValueError("missing control source")
+            path = _segment_path(raw / "segments", seg["filename"])
+            Store.validate(path, seg)
+            for h, payload in read_records(path):
+                if (
+                    h["record_seq"] == pos
+                    and h["stream_type"] == kind
+                    and h["source"] == "m2_control"
+                    and h["recv_utc_ns"] == row[0]
+                ):
+                    data = json.loads(payload)
+                    if (data.get("cid") if kind == "membership" else "plan") == subject:
+                        return row[0], data
+            raise ValueError("control identity")
     if kind != "market" or "l0_response" not in obj:
         return row[0], obj
     if raw is None:
@@ -112,6 +139,9 @@ class Stats:
 
 class Processor:
     def __init__(self, db, compact=False, follow=False):
+        self.perf = collections.Counter()
+        self.proof = l1perf.MirrorProof()
+        self.backlog = {}
         self.processor_boot = boot_id()
         self.started = time.monotonic_ns() if follow else None
         self.times = []
@@ -136,10 +166,13 @@ class Processor:
         self.checks = []
         self.example = {}
         self.requests = set()
+        self.repair_clock = 0
         self.waiting = {}
         self.boot = None
 
     def history(self, h, subject, kind, data, observed=None):
+        if self.compact and kind in ("selection", "membership"):
+            data = dict(l0_control=h["record_seq"])
         self.db.execute(
             "INSERT OR IGNORE INTO history VALUES(?,?,?,?,?,?)",
             (
@@ -221,8 +254,15 @@ class Processor:
         if p in (b"PING", b"PONG"):
             return []
         try:
-            data = json.loads(p)
-            events = data if isinstance(data, list) else [data]
+            events = self.poly.events
+            if events is None or any(
+                isinstance(e, dict)
+                and e.get("event_type")
+                in ("last_trade_price", "tick_size_change", "market_resolved")
+                for e in events
+            ):
+                data = json.loads(p)
+                events = data if isinstance(data, list) else [data]
             times = []
             seen = set()
             conn = h["connection_id"]
@@ -288,7 +328,10 @@ class Processor:
                 if a.last_record_seq != self.seq or b.last_record_seq != self.seq:
                     continue
                 try:
-                    if mirror(a, b) is not None:
+                    tick = clock()
+                    passed = self.proof.check(a, b, self.poly, events, self.perf)
+                    self.perf["mirror_ns"] += clock() - tick
+                    if passed:
                         self.count["dedup_pairs"] += 1
                 except ValueError:
                     self.count["mirror_mismatch"] += 1
@@ -316,7 +359,9 @@ class Processor:
                         hash=a.state_hash,
                         candidate=a.candidate_interval_id,
                     )
+            tick = clock()
             self.trust.poly(self, h, events, ok)
+            self.perf["grading_ns"] += clock() - tick
             for e in events:
                 if e["event_type"] in ("tick_size_change", "market_resolved"):
                     self.trust.cut(
@@ -341,6 +386,11 @@ class Processor:
             return []
 
     def apply(self, h, p, row):
+        request = (
+            json.loads(p)
+            if h["stream_type"] in ("subscription_attempt", "unsubscribe_attempt")
+            else None
+        )
         start = time.monotonic_ns()
         source, kind, conn = h["source"], h["stream_type"], h["connection_id"]
         now = h["recv_mono_ns"]
@@ -402,7 +452,7 @@ class Processor:
         ):
             self.count[source + "_" + kind] += 1
             if kind == "subscription_attempt":
-                self.count["requested"] += len(json.loads(p)["assets_ids"])
+                self.count["requested"] += len(request["assets_ids"])
             if kind == "disconnect":
                 self.requests.discard(conn)
                 self.confirmed = {pair for pair in self.confirmed if pair[0] != conn}
@@ -420,13 +470,18 @@ class Processor:
             )
         if source == "polymarket":
             if kind in ("subscription_attempt", "unsubscribe_attempt"):
-                self.trust.cut(kind, source, conn, set(json.loads(p)["assets_ids"]))
+                self.trust.cut(kind, source, conn, set(request["assets_ids"]))
             if (
                 kind == "ws_message"
                 and h["frame_seq"] != self.poly.frames.get((self.session, conn), 0) + 1
             ):
                 self.trust.cut("local frame sequence gap", source, conn)
-        ok = self.poly.apply(h, p)
+        tick = clock()
+        ok = self.poly.apply(h, p, request)
+        elapsed = clock() - tick
+        self.perf["decode_book_ns"] += elapsed
+        self.perf["ws_parse_ns"] += self.poly.parse_ns
+        self.perf["apply_check_ns"] += elapsed - self.poly.parse_ns
         for conflict in self.poly.conflicts:
             self.trust.quarantine(h, conflict)
         if self.poly.last_check:
@@ -444,7 +499,7 @@ class Processor:
                     )
                     self.requests.add(self.poly.books[check["token"]].connection[1])
         if source == "polymarket" and kind == "subscription_attempt":
-            req = json.loads(p)
+            req = request
             self.trust.bump("requested_tokens", len(req["assets_ids"]))
             added = set(req["assets_ids"])
             if req.get("operation") == "subscribe" and conn in self.waiting:
@@ -454,12 +509,13 @@ class Processor:
                 self.waiting[conn] = (now, added)
             self.confirmed.difference_update({(conn, t) for t in added})
         if source == "polymarket" and kind == "unsubscribe_attempt":
-            removed = set(json.loads(p)["assets_ids"])
+            removed = set(request["assets_ids"])
             self.confirmed.difference_update({(conn, t) for t in removed})
             if conn in self.waiting:
                 self.waiting[conn][1].difference_update(removed)
         if source == "polymarket" and kind == "disconnect":
             self.waiting.pop(conn, None)
+        self.repair_clock = now
         for key, (since, pending) in self.waiting.items():
             if pending and now - since > 15_000_000_000:
                 self.requests.add(key)
@@ -619,21 +675,50 @@ class Processor:
             )
         self.count["records"] += 1
 
-    def segment(self, root, row):
-        if row["status"] != "COMMITTED":
-            raise ValueError("noncommitted segment")
-        path = _segment_path(root / "segments", row["filename"])
-        Store.validate(path, row)
+    def commit_batch(self, root, batch, prefetch):
+        """One atomic restart cursor. Per-segment timing and trust rows stay separate."""
+        self.perf.clear()
+        start = clock()
+        ready = None
         with self.db:
-            for h, p in read_records(path):
-                self.apply(h, p, row)
-            self.trust.flush(row)
-            timing.save(self, row)
-            checkpoint.save(self, row)
-            self.db.execute(
-                "INSERT OR IGNORE INTO done VALUES(?,?,?,?)",
-                (row["segment_id"], row["sha256"], row["session_id"], row["last_seq"]),
+            for i, row in enumerate(batch):
+                if row["status"] != "COMMITTED":
+                    raise ValueError("noncommitted segment")
+                path = _segment_path(root / "segments", row["filename"])
+                future = None
+                if i + 1 < len(batch):
+                    nxt = batch[i + 1]
+                    future = prefetch.submit(
+                        l1perf.prepare,
+                        _segment_path(root / "segments", nxt["filename"]),
+                        nxt,
+                    )
+                for h, payload in l1perf.records(path, row, self.perf, ready):
+                    self.apply(h, payload, row)
+                ready = future
+                tick = clock()
+                self.trust.flush(row)
+                timing.save(self, row)
+                self.db.execute(
+                    "INSERT INTO done VALUES(?,?,?,?)",
+                    (
+                        row["segment_id"],
+                        row["sha256"],
+                        row["session_id"],
+                        row["last_seq"],
+                    ),
+                )
+                self.perf["trust_timing_ns"] += clock() - tick
+            tick = clock()
+            checkpoint.save(self, batch[-1])
+            self.perf["restart_ns"] = clock() - tick
+            self.perf["flush_checkpoint_ns"] = (
+                self.perf["trust_timing_ns"] + self.perf["restart_ns"]
             )
+            tick = clock()
+        self.perf["commit_ns"] = clock() - tick
+        self.perf["total_ns"] = clock() - start
+        self.perf["segments_in_commit"] = len(batch)
 
     def report(self):
         c = self.count
@@ -680,9 +765,70 @@ class Processor:
         )
 
 
+def repair_hints(p):
+    """Target only damaged active tokens. Never reset a pending fresh request early."""
+    result = {}
+    for (session, conn), assets in p.poly.subscriptions.items():
+        if session != p.session:
+            continue
+        since, pending = p.waiting.get(conn, (None, set()))
+        ids = set()
+        for t in assets:
+            if t in pending:
+                if (
+                    p.last is not None
+                    and conn in p.requests
+                    and since is not None
+                    and p.repair_clock - since > 15_000_000_000
+                ):
+                    ids.add(t)
+                continue
+            b = p.poly.books.get(t)
+            if not b or b.connection != (session, conn):
+                continue
+            r = p.trust.live.get(("polymarket", conn, t))
+            if b.state == "POLLUTED" or (
+                b.state == "SYNCING"
+                and b.bids
+                and b.asks
+                and r
+                and r[9] == "C"
+                and r[10] == "fresh snapshot required"
+            ):
+                ids.add(t)
+        if ids:
+            result[conn] = sorted(ids)
+    return result
+
+
+def batches(rows):
+    # Never wait to fill a batch. Bound crash rollback and SQLite lock duration.
+    group = []
+    n = size = 0
+    for r in rows:
+        logical = r["logical_bytes"] or r["size_bytes"]
+        if group and (
+            len(group) >= 4
+            or group[0]["session_id"] != r["session_id"]
+            or n + r["count"] > 2000
+            or size + logical > 8 * 1024**2
+            or r["status"] != "COMMITTED"
+            or group[-1]["status"] != "COMMITTED"
+        ):
+            yield group
+            group = []
+            n = size = 0
+        group.append(r)
+        n += r["count"]
+        size += logical
+    if group:
+        yield group
+
+
 def process(raw, out, follow=False, stop=lambda: False, compact=False):
     out.mkdir(parents=True, exist_ok=True)
     with (
+        ThreadPoolExecutor(max_workers=1) as prefetch,
         open(out / "l1.lock", "a") as lock,
         contextlib.closing(sqlite3.connect(out / "l1.sqlite")) as db,
     ):
@@ -713,17 +859,23 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 raise FileNotFoundError(raw)
             with contextlib.closing(manifest_read(raw)) as m:
                 rows = m.execute(
-                    "SELECT rowid,* FROM segments WHERE rowid>? ORDER BY rowid LIMIT 32",
-                    (last,),
+                    "SELECT rowid,* FROM segments WHERE rowid>? ORDER BY rowid LIMIT ?",
+                    (last, 4 if follow else 32),
                 ).fetchall()
-            for row in rows:
+            for group in batches(rows):
+                row = group[-1]
                 if row["status"] == "PREPARED" and follow:
                     time.sleep(0.1)
                     break
-                if shutil.disk_usage(out).free < 30_000_000_000 + 64 * 1024**2:
+                if shutil.disk_usage(out).free < 30 * 1024**3 + 64 * 1024**2:
                     raise OSError("L1 disk safety reserve")
-                p.segment(raw, row)
+                p.commit_batch(raw, group, prefetch)
                 last = row["rowid"]
+                if follow or (out / ".profile").exists():
+                    with contextlib.closing(manifest_read(raw)) as snapshot:
+                        sample = dict(row)
+                        sample["count"] = sum(x["count"] for x in group)
+                        p.backlog = l1perf.sample(p, sample, out, snapshot)
                 if stop():
                     break
             report = p.report()
@@ -736,15 +888,8 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 last_daily = time.monotonic()
             if follow:
                 # An organically restored snapshot cancels stale refresh requests.
-                affected = {
-                    b.connection[1]
-                    for b in p.poly.books.values()
-                    if b.connection and b.state == "POLLUTED"
-                }
-                affected.update(
-                    conn for conn, (_, pending) in p.waiting.items() if pending
-                )
-                p.requests.intersection_update(affected)
+                repairs = repair_hints(p)
+                p.requests.intersection_update(repairs)
                 planned = {t for m in p.members.values() for t in m["outcomes"]}
                 acknowledged = {
                     t
@@ -756,8 +901,10 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                     dict(
                         resources(),
                         last=last,
+                        backlog=p.backlog,
+                        damaged=repairs,
                         session=p.session,
-                        resync=sorted(p.requests),
+                        resync=sorted(repairs),
                         snapshots={
                             c: sorted(
                                 t for k, t in p.confirmed if k == c and t in assets
@@ -781,8 +928,8 @@ def process(raw, out, follow=False, stop=lambda: False, compact=False):
                 )
             if not follow and len(rows) < 32:
                 break
-            if len(rows) < 32:
-                time.sleep(0.4)
+            if not rows:
+                time.sleep(0.025 if follow else 0.08)
         atomic(
             out / "daily.json", dict(utc=daily(db), partial=True, strict_release=False)
         )

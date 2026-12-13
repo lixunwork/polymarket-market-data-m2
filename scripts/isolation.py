@@ -16,6 +16,7 @@ def main():
     a.add_argument("--checkpoint", action="store_true")
     a.add_argument("--seconds", type=int, choices=range(24, 241), default=48)
     a.add_argument("--pause", type=int, choices=range(4, 21), default=15)
+    a.add_argument("--steady", type=int, choices=range(0, 61), default=0)
     args = a.parse_args()
     if args.seconds < args.pause + 16:
         a.error("need time for both warm-up and observation")
@@ -76,7 +77,7 @@ def main():
 
         def ready():
             nonlocal previous
-            if not status.exists():
+            if time.monotonic() - start < args.steady or not status.exists():
                 return False
             state = json.loads(status.read_text())
             if state["seq"] <= 20 or (args.checkpoint and state["last"] < 10):
