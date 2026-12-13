@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 from .service import log_to, atomic
-from .readiness import decide, evaluate_full_depth
+from .readiness import classify_alert, decide, evaluate_full_depth
 
 
 def release_status(checks, strict):
@@ -105,9 +105,35 @@ def check(root, now):
     pending = release_status(
         {"monitor": not operational}, {"all_alerts_clear": not alerts}
     )
+    clean_stop_live = a.get("phase") == "stopped" and not a.get("failure")
+    synced_live = (
+        a.get("stats", {}).get("committed") is not None
+        and b.get("seq") is not None
+        and b.get("seq") == a.get("stats", {}).get("committed")
+    )
+    alert_classification = [
+        dict(
+            alert=al,
+            category=cat,
+            affects_engineering=aff_eng,
+            affects_strict_research=aff_strict,
+            rationale=why,
+        )
+        for al in alerts
+        for cat, aff_eng, aff_strict, why in [
+            classify_alert(
+                al,
+                l0_phase=a.get("phase"),
+                l0_failure=a.get("failure"),
+                clean_stop=clean_stop_live,
+                post_stop_synced=synced_live,
+            )
+        ]
+    ]
     return dict(
         utc_ns=now,
         alerts=alerts,
+        alert_classification=alert_classification,
         ok=not alerts,
         strict_release=pending["strict_release"],
         ENGINEERING_TRIAL_READY=pending["ENGINEERING_TRIAL_READY"],

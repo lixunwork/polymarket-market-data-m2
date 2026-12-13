@@ -4,7 +4,15 @@ import argparse, collections, json, sqlite3, tempfile, shutil
 from contextlib import closing
 from pathlib import Path
 from m2.focus import report, load
-from m2.readiness import coverage, budget, evaluate_full_depth, GiB
+from m2.readiness import (
+    coverage,
+    budget,
+    evaluate_alert_semantics,
+    evaluate_core16_quality,
+    evaluate_full_depth,
+    evaluate_source_integrity,
+    GiB,
+)
 from m2.monitor import release_status
 from m2.service import atomic
 from verify_phase7 import check_windows
@@ -156,18 +164,26 @@ def assess(src, dest, summary, groups, guard, tests):
         and tests.read_text().strip().endswith("OK"),
     )
     full_depth_eval = evaluate_full_depth(b["rest_checks"])
+    alert_semantics = evaluate_alert_semantics(logs, l0, clean_stop=checks["stop"])
+    source_integrity_report = evaluate_source_integrity(
+        audit, l0, summary, b.get("rest_checks")
+    )
+    core16_report = evaluate_core16_quality(selected)
     strict = dict(
         A_events=(b["strict_events"]["ratio"] or 0) >= 0.8,
         A_joint=selected["A_ns"] >= 0.90 * selected["planned_ns"],
         quotes=(b["quote_checks"]["ratio"] or 0) >= 0.999,
         full_depth=full_depth_eval["FULL_DEPTH_PASSED"],
         no_C=not summary["grades"]["C"],
-        source_integrity=all(x["upstream_complete_proven"] for x in audit["sessions"]),
-        all_alerts_clear=bool(logs and logs[-1]["ok"]),
+        source_integrity=source_integrity_report["STRICT_SOURCE_INTEGRITY_PASSED"],
+        all_alerts_clear=alert_semantics["all_alerts_clear"],
     )
     result = dict(
         gates=release_status(checks, strict),
         full_depth=full_depth_eval,
+        alert_semantics=alert_semantics,
+        source_integrity_report=source_integrity_report,
+        core16_report=core16_report,
         coverage=selected,
         budget=disk,
         compression=compress,

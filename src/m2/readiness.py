@@ -167,6 +167,277 @@ def evaluate_full_depth(rest_checks, coverage_threshold=None):
     )
 
 
+QUALITY_ALERTS = frozenset(
+    {
+        "C events observed",
+        "quote_checks below minimum",
+        "strict_events below minimum",
+        "quote_checks no evidence",
+        "strict_events no evidence",
+        "no aligned full depth",
+        "full depth mismatch",
+        "polluted or resync pending",
+        "snapshot pending",
+        "planned tokens without confirmed snapshots",
+    }
+)
+
+
+def classify_alert(
+    alert,
+    *,
+    l0_phase=None,
+    l0_failure=None,
+    clean_stop=False,
+    post_stop_synced=False,
+):
+    """Classify a single monitor alert without discarding or hiding it.
+
+    Categories:
+      - lifecycle: normal scheduled stopping/stopped transitions and post-stop
+        plan teardown after L1 has caught up to L0.
+      - data_quality: data-grade/completeness/reconciliation quality alerts.
+      - operational_fault: true runtime/infrastructure/integrity failures.
+    """
+    if alert == "L0 stopping" and l0_phase == "stopping" and not l0_failure:
+        return (
+            "lifecycle",
+            False,
+            False,
+            "Normal graceful shutdown drain phase (within 15s timeout, no failure)",
+        )
+    if alert == "L0 stopped" and l0_phase == "stopped" and not l0_failure and clean_stop:
+        return (
+            "lifecycle",
+            False,
+            False,
+            "Normal terminal stopped state after verified clean shutdown",
+        )
+    if (
+        alert == "planned tokens without confirmed snapshots"
+        and l0_phase == "stopped"
+        and not l0_failure
+        and clean_stop
+        and post_stop_synced
+    ):
+        return (
+            "lifecycle",
+            False,
+            False,
+            "Post-stop plan difference after L1 processed session exit and caught up to L0",
+        )
+    if alert in QUALITY_ALERTS:
+        return (
+            "data_quality",
+            False,
+            True,
+            "Observed data quality / reconciliation / grade alert during recording",
+        )
+    return (
+        "operational_fault",
+        True,
+        True,
+        "Operational/runtime/integrity fault affecting service health and admission",
+    )
+
+
+def evaluate_alert_semantics(logs, l0, *, clean_stop=False):
+    """Classify all monitor alerts across a stopped run while preserving raw logs.
+
+    Normal lifecycle events (graceful L0 stopping/stopped, post-stop plan
+    teardown after L1 sync) do not falsely fail all_alerts_clear. Any true
+    operational fault or active data-quality alert still fails the gate.
+    """
+    raw_counts = defaultdict(int)
+    lifecycle = defaultdict(int)
+    operational = defaultdict(int)
+    data_quality = defaultdict(int)
+    ledger_meta = {}
+    l0_failure = (l0 or {}).get("failure")
+    for sample in logs:
+        phase = sample.get("l0_phase")
+        l0_c = sample.get("l0_committed")
+        l1_s = sample.get("l1_seq")
+        synced = l0_c is not None and l1_s is not None and l1_s == l0_c
+        for alert in sample.get("alerts", []):
+            raw_counts[alert] += 1
+            cat, aff_eng, aff_strict, why = classify_alert(
+                alert,
+                l0_phase=phase,
+                l0_failure=l0_failure,
+                clean_stop=clean_stop,
+                post_stop_synced=synced,
+            )
+            if cat == "lifecycle":
+                lifecycle[alert] += 1
+            elif cat == "data_quality":
+                data_quality[alert] += 1
+            else:
+                operational[alert] += 1
+            key = (alert, cat)
+            if key not in ledger_meta:
+                ledger_meta[key] = dict(
+                    alert=alert,
+                    category=cat,
+                    count=0,
+                    affects_engineering=aff_eng,
+                    affects_strict_research=aff_strict,
+                    rationale=why,
+                )
+            ledger_meta[key]["count"] += 1
+    op_clear = bool(logs) and not operational
+    dq_clear = bool(logs) and not data_quality
+    return dict(
+        total_samples=len(logs),
+        clean_stop_verified=bool(clean_stop),
+        raw_alert_counts=dict(sorted(raw_counts.items())),
+        lifecycle_alerts=dict(sorted(lifecycle.items())),
+        operational_faults=dict(sorted(operational.items())),
+        data_quality_alerts=dict(sorted(data_quality.items())),
+        operational_alerts_clear=op_clear,
+        data_quality_alerts_clear=dq_clear,
+        all_alerts_clear=op_clear and dq_clear,
+        alert_ledger=sorted(
+            ledger_meta.values(), key=lambda x: (x["category"], x["alert"])
+        ),
+    )
+
+
+def evaluate_source_integrity(audit, l0, summary, rest_checks=None):
+    """Strictly separate local persistence integrity from upstream source integrity.
+
+    Local persistence integrity NEVER proves upstream source completeness.
+    """
+    stats = (l0 or {}).get("stats", {})
+    received = int(stats.get("received", 0) or 0)
+    committed = int(stats.get("committed", 0) or 0)
+    rejected = int(stats.get("rejected", 0) or 0)
+    summary_records = int((summary or {}).get("records", 0) or 0)
+    segments = int((summary or {}).get("segments", 0) or 0)
+    unresolved = list((summary or {}).get("unresolved", []))
+    audit_issues = list((audit or {}).get("issues", []))
+    hc = (audit or {}).get("hash_checks", {})
+    manifest_committed = int((audit or {}).get("manifest_committed", 0) or 0)
+    sessions = list((audit or {}).get("sessions", []))
+
+    local_ok = (
+        received > 0
+        and received == committed == summary_records
+        and rejected == 0
+        and not unresolved
+        and not audit_issues
+        and hc.get("matched") == segments == manifest_committed
+        and hc.get("failed", 0) == 0
+        and hc.get("unchecked", 0) == 0
+        and bool(sessions)
+        and all(s.get("state") == "CLOSED" for s in sessions)
+    )
+
+    upstream_proven = bool(sessions) and all(
+        s.get("upstream_complete_proven") is True for s in sessions
+    )
+    disconnects = int((summary or {}).get("grades", {}).get("disconnects", 0) or 0)
+    missing_evidence = []
+    if not upstream_proven:
+        missing_evidence.extend(
+            [
+                "Polymarket WS provides no monotonic global sequence ID or gap-free continuity proof",
+                "Manifest sessions record upstream_complete_proven=false",
+                "REST /book snapshots are point-in-time without an exchange-aligned WS sequence watermark",
+            ]
+        )
+        if disconnects > 0:
+            missing_evidence.append(
+                f"{disconnects} WS disconnect(s) created unprovable upstream gap intervals"
+            )
+
+    return dict(
+        LOCAL_DOES_NOT_PROVE_UPSTREAM=True,
+        local_persistence_integrity=dict(
+            passed=local_ok,
+            status="PASSED" if local_ok else "FAILED",
+            received=received,
+            committed=committed,
+            rejected=rejected,
+            segments=segments,
+            hash_checks=hc,
+            issues=len(audit_issues),
+            unresolved=len(unresolved),
+        ),
+        upstream_source_integrity=dict(
+            passed=upstream_proven,
+            status="PASSED" if upstream_proven else "BLOCKED",
+            upstream_complete_proven=upstream_proven,
+            disconnect_count=disconnects,
+            rest_reconciliation=evaluate_full_depth(rest_checks),
+            missing_evidence=missing_evidence,
+        ),
+        STRICT_SOURCE_INTEGRITY_PASSED=bool(local_ok and upstream_proven),
+    )
+
+
+def evaluate_core16_quality(selected, coverage_threshold=None):
+    """Build a reproducible per-epoch and per-token core-16 coverage report.
+
+    Does not invent an unapproved research threshold; marks THRESHOLD_UNDEFINED
+    when coverage_threshold is None and keeps engineering core availability
+    separate from strict research admission.
+    """
+    epochs_out = []
+    for i, ep in enumerate(selected["epochs"]):
+        planned_ns = ep["planned_ns"]
+        b_ns = ep["B_ns"]
+        a_ns = ep["A_ns"]
+        epochs_out.append(
+            dict(
+                epoch_index=i,
+                planned_s=planned_ns / 1e9,
+                joint_B_s=b_ns / 1e9,
+                joint_B_ratio=(b_ns / planned_ns) if planned_ns > 0 else 0.0,
+                joint_A_s=a_ns / 1e9,
+                longest_continuous_B_s=ep["longest_B_ns"] / 1e9,
+                max_gap_s=ep["max_gap_ns"] / 1e9,
+                split_s=ep["split_ns"] / 1e9,
+                rotation_wait_s=ep["rotation_wait_ns"] / 1e9,
+                rotation_only_s=ep["rotation_only_ns"] / 1e9,
+                entering_count=len(ep["entering"]),
+                token_B_s={t: v / 1e9 for t, v in ep["token_B_ns"].items()},
+                top_loss_reasons_token_s=[
+                    dict(reason=k, token_seconds=v / 1e9)
+                    for k, v in sorted(
+                        ep["lost_token_ns"].items(), key=lambda kv: -kv[1]
+                    )
+                ],
+            )
+        )
+    total_planned = selected["planned_ns"]
+    total_b = selected["B_ns"]
+    total_ratio = (total_b / total_planned) if total_planned > 0 else 0.0
+    eng_core = total_b > 0 and all(ep["B_ns"] > 0 for ep in selected["epochs"])
+    if coverage_threshold is None:
+        strict_passed = False
+        thresh_status = "THRESHOLD_UNDEFINED"
+    else:
+        if not 0 < coverage_threshold <= 1:
+            raise ValueError("invalid core16 coverage_threshold")
+        strict_passed = all(
+            ep["joint_B_ratio"] >= coverage_threshold for ep in epochs_out
+        )
+        thresh_status = "DEFINED"
+    return dict(
+        engineering_core_passed=eng_core,
+        strict_research_coverage_passed=strict_passed,
+        RESEARCH_COVERAGE_THRESHOLD_STATUS=thresh_status,
+        threshold=coverage_threshold,
+        total_planned_s=total_planned / 1e9,
+        total_joint_B_s=total_b / 1e9,
+        total_joint_B_ratio=total_ratio,
+        total_joint_A_s=selected["A_ns"] / 1e9,
+        longest_continuous_B_s=selected["longest_B_ns"] / 1e9,
+        epochs=epochs_out,
+    )
+
+
 def decide(checks, strict):
     required = {
         "l0",
