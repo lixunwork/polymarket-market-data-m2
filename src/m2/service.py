@@ -96,6 +96,11 @@ class Runtime:
         self.active_errors.add(msg)
         self.record("alert", {"message": msg})
 
+    def clear_alert(self, msg):
+        if msg in self.active_errors:
+            self.active_errors.remove(msg)
+            self.record("alert_resolved", {"message": msg})
+
     async def pause(self, n):
         try:
             await asyncio.wait_for(self.stop.wait(), n)
@@ -116,7 +121,9 @@ class Runtime:
             logging.warning("REST %s %s", host, r["status"])
             return
         try:
-            return json.loads(r["body"]), r["observed_ns"]
+            parsed = json.loads(r["body"])
+            self.clear_alert("invalid REST JSON " + host)
+            return parsed, r["observed_ns"]
         except ValueError:
             self.alert("invalid REST JSON " + host)
 
@@ -403,6 +410,7 @@ class Runtime:
                         "discovery incomplete",
                         "core shard missing, retaining previous plan",
                         "incomplete discovery, no silent removal of existing group",
+                        "rotation gap: unconfirmed target before retiring expired IDs",
                     }
                 )
             ):
@@ -558,6 +566,7 @@ class Runtime:
             if row and token in self.watch:
                 try:
                     self.scout.add(token, *row, self.fees.get(token, (None, None))[1])
+                    self.clear_alert("invalid scout book")
                 except (KeyError, TypeError, ValueError, ArithmeticError):
                     self.alert("invalid scout book")
             due[token] = time.monotonic() + (2 if token in self.watch else 6)
@@ -600,6 +609,8 @@ class Runtime:
                 or self.rec.pending_bytes >= 0.8 * self.rec.q_limit
             ):
                 self.alert("queue >=80%")
+            else:
+                self.clear_alert("queue >=80%")
         if phase == "stopping" and free < self.cfg["reserve_bytes"] + 128 * 1024**2:
             self.rec.fail("disk safety reserve")
         result = dict(

@@ -61,25 +61,73 @@ STARTUP_TRANSIENT_ALERTS = frozenset(
 #   means the plan is genuinely stale and must stop.
 GRACE_ALERT_SECONDS = {
     "L1 lag": 60.0,
+    "queue >=80%": 30.0,
     "incomplete discovery, no silent removal of existing group": 180.0,
+    "discovery incomplete": 180.0,
+    "core shard missing, retaining previous plan": 180.0,
 }
+GRACE_ALERT_PREFIX_SECONDS = {
+    "invalid REST JSON ": 180.0,
+}
+EXPIRED_MARKET_ALERT = "expired market in last plan"
+EXPIRED_MARKET_ESCALATION_SECONDS = 300.0
 L1_LAG_ALERT = "L1 lag"
 L1_LAG_GRACE_SECONDS = GRACE_ALERT_SECONDS[L1_LAG_ALERT]
 
 
-def operational_stop_decision(op_alerts, *, stage, grace_since, now_mono):
-    """Return (stop_reason_or_None, new_grace_since_dict) for one health sample."""
-    present_grace = {al: grace_since.get(al, now_mono) for al in op_alerts if al in GRACE_ALERT_SECONDS}
-    hard_faults = [
-        al
-        for al in op_alerts
-        if al not in GRACE_ALERT_SECONDS
-        and (stage == "RUNNING" or al not in STARTUP_TRANSIENT_ALERTS)
-    ]
+def _grace_limit_for_alert(alert: str):
+    if alert in GRACE_ALERT_SECONDS:
+        return GRACE_ALERT_SECONDS[alert]
+    for prefix, secs in GRACE_ALERT_PREFIX_SECONDS.items():
+        if alert.startswith(prefix):
+            return secs
+    return None
+
+
+def operational_stop_decision(
+    op_alerts,
+    *,
+    stage,
+    grace_since,
+    now_mono,
+    data_quality_alerts=(),
+):
+    """Return (stop_reason_or_None, new_grace_since_dict) for one health sample.
+
+    - Hard operational faults stop IMMEDIATELY (zero grace).
+    - Self-recovering transient operational alerts (GRACE_ALERT_SECONDS /
+      GRACE_ALERT_PREFIX_SECONDS) must persist continuously for their configured
+      window before stopping.
+    - 'expired market in last plan' is data-quality during normal rollovers,
+      but if it persists continuously for >= EXPIRED_MARKET_ESCALATION_SECONDS
+      (300s = one full 5m rotation cycle), escalate to operational_fault.
+    """
+    present_grace = {}
+    hard_faults = []
+    for al in op_alerts:
+        limit = _grace_limit_for_alert(al)
+        if limit is not None:
+            present_grace[al] = grace_since.get(al, now_mono)
+        elif stage == "RUNNING" or al not in STARTUP_TRANSIENT_ALERTS:
+            hard_faults.append(al)
+
+    if stage == "RUNNING" and EXPIRED_MARKET_ALERT in data_quality_alerts:
+        present_grace[EXPIRED_MARKET_ALERT] = grace_since.get(
+            EXPIRED_MARKET_ALERT, now_mono
+        )
+
     if hard_faults:
         return "operational_fault:" + ",".join(hard_faults), present_grace
+
     for al, since in present_grace.items():
-        if now_mono - since >= GRACE_ALERT_SECONDS[al]:
+        limit = (
+            EXPIRED_MARKET_ESCALATION_SECONDS
+            if al == EXPIRED_MARKET_ALERT
+            else _grace_limit_for_alert(al)
+        )
+        if limit is not None and now_mono - since >= limit:
+            if al == EXPIRED_MARKET_ALERT:
+                return "operational_fault:expired_market_unretired_sustained", present_grace
             return "operational_fault:" + al, present_grace
     return None, present_grace
 
@@ -294,6 +342,7 @@ def supervise_trial(
 
                 # Operational faults stop immediately, except grace alerts
                 # which must persist continuously (see helper above).
+                dq_alerts = list(health.get("data_quality_alerts") or [])
                 now_mono = time.monotonic()
                 prev_grace = grace_since
                 fault_stop, grace_since = operational_stop_decision(
@@ -301,6 +350,7 @@ def supervise_trial(
                     stage=stage,
                     grace_since=grace_since,
                     now_mono=now_mono,
+                    data_quality_alerts=dq_alerts,
                 )
                 for al, since in grace_since.items():
                     if al not in prev_grace:
