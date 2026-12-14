@@ -1893,6 +1893,15 @@ class Phase11(unittest.TestCase):
                     self.assertNotIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.active_errors)
                     self.assertIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.errors)
 
+    def test_mac_and_sony_6h_configs_preserve_30gib_reserve_and_reduce_fsync_amp(self):
+        for cfg_name in ("mac-phase11-6h.json", "sony-phase11-6h.json"):
+            cfg = json.loads((ROOT / "config" / cfg_name).read_text())
+            self.assertGreaterEqual(cfg["reserve_bytes"], 30 * GiB, cfg_name)
+            self.assertGreaterEqual(cfg["disk_warning_bytes"], 36 * GiB, cfg_name)
+            self.assertGreaterEqual(cfg["batch_seconds"], 1.0, cfg_name)
+            self.assertEqual(cfg["trial_duration_seconds"], 21600, cfg_name)
+            self.assertGreaterEqual(cfg["queue_records"], 65536, cfg_name)
+
 
 if __name__ == "__main__":
     unittest.main()
