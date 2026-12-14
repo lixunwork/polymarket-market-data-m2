@@ -24,7 +24,7 @@ class Recorder:
     def __init__(self, root, *, reserve_bytes=30*1024**3, queue_records=4096,
                  queue_bytes=64*1024**2, batch_records=2000, batch_bytes=8*1024**2,
                  batch_seconds=1.0, max_payload=DEFAULT_PAYLOAD, hook=None, codec="none"):
-        if min(queue_records,queue_bytes,batch_records,batch_bytes,max_payload) <= 0 or batch_seconds<=0 or max_payload>MAX_PAYLOAD or queue_bytes<max_payload or batch_bytes>32*1024**2 or batch_records>16384 or queue_records>16384:
+        if min(queue_records,queue_bytes,batch_records,batch_bytes,max_payload) <= 0 or batch_seconds<=0 or max_payload>MAX_PAYLOAD or queue_bytes<max_payload or batch_bytes>32*1024**2 or batch_records>16384 or queue_records>131072:
             raise ValueError('invalid bounds')
         self.store = Store(root,reserve_bytes=reserve_bytes,hook=hook,codec=codec)
         self.session = uuid.uuid4().hex
