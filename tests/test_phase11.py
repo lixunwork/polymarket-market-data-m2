@@ -1893,6 +1893,134 @@ class Phase11(unittest.TestCase):
                     self.assertNotIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.active_errors)
                     self.assertIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.errors)
 
+    def test_mac_and_sony_6h_configs_preserve_30gib_reserve_and_reduce_fsync_amp(self):
+        for cfg_name in ("mac-phase11-6h.json", "sony-phase11-6h.json"):
+            cfg = json.loads((ROOT / "config" / cfg_name).read_text())
+            self.assertGreaterEqual(cfg["reserve_bytes"], 30 * GiB, cfg_name)
+            self.assertGreaterEqual(cfg["disk_warning_bytes"], 36 * GiB, cfg_name)
+            self.assertGreaterEqual(cfg["batch_seconds"], 1.0, cfg_name)
+            self.assertEqual(cfg["trial_duration_seconds"], 21600, cfg_name)
+            self.assertGreaterEqual(cfg["queue_records"], 65536, cfg_name)
+
+        # Verify optional catalog paging alert is data_quality (never kills core-16 engineering trial)
+        from m2.readiness import classify_alert
+        cat, aff_eng, aff_strict, _ = classify_alert(
+            "optional catalog paging incomplete, core plan retained",
+            l0_phase="running",
+        )
+        self.assertEqual(cat, "data_quality")
+        self.assertFalse(aff_eng)
+        self.assertTrue(aff_strict)
+
+    def test_core_discovery_recovery_clears_sticky_discovery_incomplete_despite_optional_paging_failure(self):
+        """Regression for Mac 6h R2 5-hour stop:
+        A single transient core fetch failure raises 'discovery incomplete'.
+        When the next cycle's core fetch succeeds (missing_core == []) while
+        optional /events/keyset paging fails, 'discovery incomplete' MUST be
+        cleared from active_errors (preserving history in rt.errors) so only
+        the data_quality alert 'optional catalog paging incomplete, core plan
+        retained' remains active.
+        """
+        import asyncio
+        from unittest.mock import patch
+        from m2.recorder import Recorder
+        from m2.service import Runtime
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = json.loads((ROOT / "config" / "mac-phase11-6h.json").read_text())
+            cfg["reserve_bytes"] = 0
+            cfg["disk_warning_bytes"] = 0
+            stop = asyncio.Event()
+
+            with Recorder(root / "raw", reserve_bytes=0) as rec:
+                rt = Runtime(rec, root, cfg, stop)
+                rt.alert("discovery incomplete")
+                rt.alert("incomplete discovery, no silent removal of existing group")
+                self.assertIn("discovery incomplete", rt.active_errors)
+
+                calls = []
+
+                async def fake_get(url):
+                    calls.append(url)
+                    if "/markets/keyset" in url:
+                        return ({"markets": []}, time.time_ns())
+                    # Optional /events/keyset fails (simulating REST_TRUNCATED_BODY)
+                    return None
+
+                async def fake_pause(_seconds):
+                    stop.set()
+
+                rt.get = fake_get
+                rt.pause = fake_pause
+
+                fake_catalog_ok = {
+                    "missing_core": [],
+                    "selected": [],
+                    "scouts": [],
+                    "plan": {"plan_id": "test-plan", "groups": [], "members": []},
+                }
+                with patch("m2.service.catalog", return_value=fake_catalog_ok), patch(
+                    "m2.service.roll_core", return_value=None
+                ):
+                    asyncio.run(rt.discover())
+
+                # Core recovered -> core-discovery operational alerts cleared
+                self.assertNotIn("discovery incomplete", rt.active_errors)
+                self.assertNotIn(
+                    "incomplete discovery, no silent removal of existing group",
+                    rt.active_errors,
+                )
+                # Optional paging failure remains as data_quality alert
+                self.assertIn(
+                    "optional catalog paging incomplete, core plan retained",
+                    rt.active_errors,
+                )
+                # Historical alerts preserved in rt.errors (never deleted)
+                self.assertIn("discovery incomplete", rt.errors)
+                self.assertIn(
+                    "incomplete discovery, no silent removal of existing group",
+                    rt.errors,
+                )
+
+    def test_discover_skips_optional_paging_when_core_fetch_fails(self):
+        """When core /markets/keyset fails, discover() must NOT waste time fetching
+        optional /events/keyset pages (which are discarded anyway) and must retry
+        quickly during initial startup (no members yet).
+        """
+        import asyncio
+        from m2.recorder import Recorder
+        from m2.service import Runtime
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = json.loads((ROOT / "config" / "mac-phase11-6h.json").read_text())
+            cfg["reserve_bytes"] = 0
+            cfg["disk_warning_bytes"] = 0
+            stop = asyncio.Event()
+
+            with Recorder(root / "raw", reserve_bytes=0) as rec:
+                rt = Runtime(rec, root, cfg, stop)
+                calls = []
+                pauses = []
+
+                async def fake_get(url):
+                    calls.append(url)
+                    return None
+
+                async def fake_pause(seconds):
+                    pauses.append(seconds)
+                    stop.set()
+
+                rt.get = fake_get
+                rt.pause = fake_pause
+                asyncio.run(rt.discover())
+
+                self.assertEqual(len(calls), 1, f"expected only core call, got {calls}")
+                self.assertIn("/markets/keyset", calls[0])
+                self.assertIn("discovery incomplete", rt.active_errors)
+                self.assertEqual(pauses, [2])
+
 
 if __name__ == "__main__":
     unittest.main()

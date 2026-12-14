@@ -416,6 +416,7 @@ class Runtime:
                         "discovery incomplete",
                         "core shard missing, retaining previous plan",
                         "incomplete discovery, no silent removal of existing group",
+                        "optional catalog paging incomplete, core plan retained",
                         "rotation gap: unconfirmed target before retiring expired IDs",
                     }
                 )
@@ -467,6 +468,13 @@ class Runtime:
                         if core
                         else None
                     )
+                if first and not first["missing_core"]:
+                    for msg in (
+                        "discovery incomplete",
+                        "incomplete discovery, no silent removal of existing group",
+                        "core shard missing, retaining previous plan",
+                    ):
+                        self.clear_alert(msg)
                 early = (
                     roll_core(self.selection, first, self.cfg, now) if first else None
                 )
@@ -491,17 +499,18 @@ class Runtime:
             events = []
             cursor = None
             ok = bool(core)
-            for _ in range(self.cfg["pages"]):
-                if self.stop.is_set():
-                    return
-                page = await self.get(page_url(self.cfg["page_size"], cursor))
-                if not page:
-                    ok = False
-                    break
-                events += page[0]["events"]
-                cursor = page[0].get("next_cursor")
-                if not cursor:
-                    break
+            if core:
+                for _ in range(self.cfg["pages"]):
+                    if self.stop.is_set():
+                        return
+                    page = await self.get(page_url(self.cfg["page_size"], cursor))
+                    if not page:
+                        ok = False
+                        break
+                    events += page[0]["events"]
+                    cursor = page[0].get("next_cursor")
+                    if not cursor:
+                        break
             if self.stop.is_set():
                 return
             now = time.time_ns()
@@ -512,9 +521,20 @@ class Runtime:
                     not ok or result["missing_core"]
                 ):
                     self.record("incomplete_plan", result)
-                    self.alert(
-                        "incomplete discovery, no silent removal of existing group"
-                    )
+                    if result["missing_core"]:
+                        self.alert(
+                            "incomplete discovery, no silent removal of existing group"
+                        )
+                    else:
+                        for msg in (
+                            "discovery incomplete",
+                            "incomplete discovery, no silent removal of existing group",
+                            "core shard missing, retaining previous plan",
+                        ):
+                            self.clear_alert(msg)
+                        self.alert(
+                            "optional catalog paging incomplete, core plan retained"
+                        )
                     await self.pause(self.discovery_delay(query, time.time()))
                     continue
                 await self.install_plan(result, now)
@@ -529,7 +549,12 @@ class Runtime:
                     ),
                 )
                 self.alert("discovery incomplete")
-            await self.pause(self.discovery_delay(query, time.time()))
+            delay = (
+                min(2, self.cfg["discovery_seconds"])
+                if not core and not self.members
+                else self.discovery_delay(query, time.time())
+            )
+            await self.pause(delay)
 
     def tokens(self):
         return list(
