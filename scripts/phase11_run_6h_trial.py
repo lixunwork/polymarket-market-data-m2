@@ -54,13 +54,20 @@ STARTUP_TRANSIENT_ALERTS = frozenset(
 # - "L1 lag": instantaneous backlog reading (committed - processed > 20000),
 #   not proof L1 is stuck. 2026-12-14 rollover burst pushed lag to 26000 for
 #   one health sample; L1 drained it in ~8s, yet the trial died at 810s.
+#   Eighth trial same day: after 9852s RUNNING an ingress burst (~2460/s vs
+#   L1 ~2150/s) held lag >20000 (peak 47338, oldest wait ~18s) past the old
+#   60s grace and killed the trial, although L0 raw recording was unaffected
+#   (queue highwater 3214/65536, rejected 0) and L1 drained the remaining
+#   43053 records in ~16s after L0 stopped, ending L0 == L1 cleanly. A truly
+#   stuck L1 still stops fast via heartbeat-stale / session-mismatch hard
+#   faults, so lag alone gets 300s before it counts as sustained failure.
 # - "incomplete discovery...": one discovery cycle fetched an incomplete
 #   plan; the previous plan is retained by design and discovery retries
 #   every ~12s, resolving on the next complete plan. 2026-12-14 restart
 #   died at 20s RUNNING on this at a 5-minute boundary. Sustained presence
 #   means the plan is genuinely stale and must stop.
 GRACE_ALERT_SECONDS = {
-    "L1 lag": 60.0,
+    "L1 lag": 300.0,
     "queue >=80%": 30.0,
     "incomplete discovery, no silent removal of existing group": 180.0,
     "discovery incomplete": 180.0,

@@ -1638,7 +1638,7 @@ class Phase11(unittest.TestCase):
 
         # 1. Self-recovering operational alerts: transient MUST NOT stop, sustained >= limit MUST stop, reset on clear
         for alert, limit in [
-            ("L1 lag", 60.0),
+            ("L1 lag", 300.0),
             ("queue >=80%", 30.0),
             ("incomplete discovery, no silent removal of existing group", 180.0),
             ("discovery incomplete", 180.0),
