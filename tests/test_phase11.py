@@ -1912,6 +1912,77 @@ class Phase11(unittest.TestCase):
         self.assertFalse(aff_eng)
         self.assertTrue(aff_strict)
 
+    def test_core_discovery_recovery_clears_sticky_discovery_incomplete_despite_optional_paging_failure(self):
+        """Regression for Mac 6h R2 5-hour stop:
+        A single transient core fetch failure raises 'discovery incomplete'.
+        When the next cycle's core fetch succeeds (missing_core == []) while
+        optional /events/keyset paging fails, 'discovery incomplete' MUST be
+        cleared from active_errors (preserving history in rt.errors) so only
+        the data_quality alert 'optional catalog paging incomplete, core plan
+        retained' remains active.
+        """
+        import asyncio
+        from unittest.mock import patch
+        from m2.recorder import Recorder
+        from m2.service import Runtime
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = json.loads((ROOT / "config" / "mac-phase11-6h.json").read_text())
+            cfg["reserve_bytes"] = 0
+            cfg["disk_warning_bytes"] = 0
+            stop = asyncio.Event()
+
+            with Recorder(root / "raw", reserve_bytes=0) as rec:
+                rt = Runtime(rec, root, cfg, stop)
+                rt.alert("discovery incomplete")
+                rt.alert("incomplete discovery, no silent removal of existing group")
+                self.assertIn("discovery incomplete", rt.active_errors)
+
+                calls = []
+
+                async def fake_get(url):
+                    calls.append(url)
+                    if "/markets/keyset" in url:
+                        return ({"markets": []}, time.time_ns())
+                    # Optional /events/keyset fails (simulating REST_TRUNCATED_BODY)
+                    return None
+
+                async def fake_pause(_seconds):
+                    stop.set()
+
+                rt.get = fake_get
+                rt.pause = fake_pause
+
+                fake_catalog_ok = {
+                    "missing_core": [],
+                    "selected": [],
+                    "scouts": [],
+                    "plan": {"plan_id": "test-plan", "groups": [], "members": []},
+                }
+                with patch("m2.service.catalog", return_value=fake_catalog_ok), patch(
+                    "m2.service.roll_core", return_value=None
+                ):
+                    asyncio.run(rt.discover())
+
+                # Core recovered -> core-discovery operational alerts cleared
+                self.assertNotIn("discovery incomplete", rt.active_errors)
+                self.assertNotIn(
+                    "incomplete discovery, no silent removal of existing group",
+                    rt.active_errors,
+                )
+                # Optional paging failure remains as data_quality alert
+                self.assertIn(
+                    "optional catalog paging incomplete, core plan retained",
+                    rt.active_errors,
+                )
+                # Historical alerts preserved in rt.errors (never deleted)
+                self.assertIn("discovery incomplete", rt.errors)
+                self.assertIn(
+                    "incomplete discovery, no silent removal of existing group",
+                    rt.errors,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

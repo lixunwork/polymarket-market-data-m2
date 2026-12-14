@@ -468,6 +468,13 @@ class Runtime:
                         if core
                         else None
                     )
+                if first and not first["missing_core"]:
+                    for msg in (
+                        "discovery incomplete",
+                        "incomplete discovery, no silent removal of existing group",
+                        "core shard missing, retaining previous plan",
+                    ):
+                        self.clear_alert(msg)
                 early = (
                     roll_core(self.selection, first, self.cfg, now) if first else None
                 )
@@ -518,6 +525,12 @@ class Runtime:
                             "incomplete discovery, no silent removal of existing group"
                         )
                     else:
+                        for msg in (
+                            "discovery incomplete",
+                            "incomplete discovery, no silent removal of existing group",
+                            "core shard missing, retaining previous plan",
+                        ):
+                            self.clear_alert(msg)
                         self.alert(
                             "optional catalog paging incomplete, core plan retained"
                         )
