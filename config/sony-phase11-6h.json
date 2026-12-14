@@ -11,7 +11,7 @@
   "max_controls": 2,
   "scout_count": 4,
   "binance": false,
-  "queue_records": 4096,
+  "queue_records": 16384,
   "queue_bytes": 67108864,
   "batch_seconds": 0.25,
   "max_payload": 8388608,
