@@ -499,17 +499,18 @@ class Runtime:
             events = []
             cursor = None
             ok = bool(core)
-            for _ in range(self.cfg["pages"]):
-                if self.stop.is_set():
-                    return
-                page = await self.get(page_url(self.cfg["page_size"], cursor))
-                if not page:
-                    ok = False
-                    break
-                events += page[0]["events"]
-                cursor = page[0].get("next_cursor")
-                if not cursor:
-                    break
+            if core:
+                for _ in range(self.cfg["pages"]):
+                    if self.stop.is_set():
+                        return
+                    page = await self.get(page_url(self.cfg["page_size"], cursor))
+                    if not page:
+                        ok = False
+                        break
+                    events += page[0]["events"]
+                    cursor = page[0].get("next_cursor")
+                    if not cursor:
+                        break
             if self.stop.is_set():
                 return
             now = time.time_ns()
@@ -548,7 +549,12 @@ class Runtime:
                     ),
                 )
                 self.alert("discovery incomplete")
-            await self.pause(self.discovery_delay(query, time.time()))
+            delay = (
+                min(2, self.cfg["discovery_seconds"])
+                if not core and not self.members
+                else self.discovery_delay(query, time.time())
+            )
+            await self.pause(delay)
 
     def tokens(self):
         return list(

@@ -1983,6 +1983,44 @@ class Phase11(unittest.TestCase):
                     rt.errors,
                 )
 
+    def test_discover_skips_optional_paging_when_core_fetch_fails(self):
+        """When core /markets/keyset fails, discover() must NOT waste time fetching
+        optional /events/keyset pages (which are discarded anyway) and must retry
+        quickly during initial startup (no members yet).
+        """
+        import asyncio
+        from m2.recorder import Recorder
+        from m2.service import Runtime
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            cfg = json.loads((ROOT / "config" / "mac-phase11-6h.json").read_text())
+            cfg["reserve_bytes"] = 0
+            cfg["disk_warning_bytes"] = 0
+            stop = asyncio.Event()
+
+            with Recorder(root / "raw", reserve_bytes=0) as rec:
+                rt = Runtime(rec, root, cfg, stop)
+                calls = []
+                pauses = []
+
+                async def fake_get(url):
+                    calls.append(url)
+                    return None
+
+                async def fake_pause(seconds):
+                    pauses.append(seconds)
+                    stop.set()
+
+                rt.get = fake_get
+                rt.pause = fake_pause
+                asyncio.run(rt.discover())
+
+                self.assertEqual(len(calls), 1, f"expected only core call, got {calls}")
+                self.assertIn("/markets/keyset", calls[0])
+                self.assertIn("discovery incomplete", rt.active_errors)
+                self.assertEqual(pauses, [2])
+
 
 if __name__ == "__main__":
     unittest.main()
