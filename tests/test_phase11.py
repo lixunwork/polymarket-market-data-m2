@@ -1657,22 +1657,26 @@ class Phase11(unittest.TestCase):
             stop3, _ = decide([alert], stage="RUNNING", grace_since=gs, now_mono=100.0 + limit)
             self.assertEqual(stop3, "operational_fault:" + alert)
 
-        # 2. expired market in last plan: data-quality during rollover (<300s), escalates if stuck >=300s!
+        # 2. expired market in last plan: tracked per-market-ID (<300s ok, >=300s same ID escalates!)
+        mkt_a = dict(cid="0xAAA", close_ns=1_000_000)
         stop_e1, gs_e = decide(
             [], stage="RUNNING", grace_since={}, now_mono=200.0,
             data_quality_alerts=["expired market in last plan"],
+            expired_markets=[mkt_a],
         )
         self.assertIsNone(stop_e1)
         stop_e2, gs_e = decide(
             [], stage="RUNNING", grace_since=gs_e, now_mono=499.9,
             data_quality_alerts=["expired market in last plan"],
+            expired_markets=[mkt_a],
         )
         self.assertIsNone(stop_e2)
         stop_e3, _ = decide(
             [], stage="RUNNING", grace_since=gs_e, now_mono=500.0,
             data_quality_alerts=["expired market in last plan"],
+            expired_markets=[mkt_a],
         )
-        self.assertEqual(stop_e3, "operational_fault:expired_market_unretired_sustained")
+        self.assertEqual(stop_e3, "operational_fault:expired_market_unretired_sustained:0xAAA")
 
         # 3. Real fatal faults MUST stop IMMEDIATELY (0s grace)
         for fatal in [
@@ -1744,6 +1748,150 @@ class Phase11(unittest.TestCase):
                 rt.clear_alert("queue >=80%")
                 self.assertNotIn("queue >=80%", rt.active_errors)
                 self.assertIn("queue >=80%", rt.errors)
+
+    def test_per_market_expired_and_per_token_endpoint_recovery(self):
+        """P1-1: per-market-ID expired tracking; P1-2: per-token scout & per-endpoint REST JSON recovery."""
+        import asyncio
+        from m2 import monitor as m2_monitor
+        from m2.service import Runtime
+
+        decide = phase11_run_6h_trial.operational_stop_decision
+
+        # --- P1-1: Per-market-ID expired escalation ---
+        mkt_a = dict(cid="0xMARKET_A", close_ns=100)
+        mkt_b = dict(cid="0xMARKET_B", close_ns=200)
+
+        # Case A: Market A expires for 200s, retires, then Market B expires -> B MUST NOT inherit A's timer!
+        s1, gs = decide([], stage="RUNNING", grace_since={}, now_mono=100.0, expired_markets=[mkt_a])
+        self.assertIsNone(s1)
+        s2, gs = decide([], stage="RUNNING", grace_since=gs, now_mono=300.0, expired_markets=[mkt_a])
+        self.assertIsNone(s2)
+        # Market A retires, Market B appears at t=310
+        s3, gs = decide([], stage="RUNNING", grace_since=gs, now_mono=310.0, expired_markets=[mkt_b])
+        self.assertIsNone(s3)
+        self.assertNotIn("expired_market:0xMARKET_A", gs)
+        self.assertEqual(gs["expired_market:0xMARKET_B"], 310.0)
+        # At t=450 (350s since A started, but only 140s for B) -> MUST NOT escalate!
+        s4, gs = decide([], stage="RUNNING", grace_since=gs, now_mono=450.0, expired_markets=[mkt_b])
+        self.assertIsNone(s4)
+
+        # Case B: Multiple expired markets tracked independently (A starts t=100, B starts t=250)
+        _, gs2 = decide([], stage="RUNNING", grace_since={}, now_mono=100.0, expired_markets=[mkt_a])
+        _, gs2 = decide([], stage="RUNNING", grace_since=gs2, now_mono=250.0, expired_markets=[mkt_a, mkt_b])
+        self.assertEqual(gs2["expired_market:0xMARKET_A"], 100.0)
+        self.assertEqual(gs2["expired_market:0xMARKET_B"], 250.0)
+        # If A retires at t=390, B is only at 140s -> no escalation at t=400!
+        s5, gs2 = decide([], stage="RUNNING", grace_since=gs2, now_mono=390.0, expired_markets=[mkt_b])
+        self.assertIsNone(s5)
+        s6, gs2 = decide([], stage="RUNNING", grace_since=gs2, now_mono=400.0, expired_markets=[mkt_b])
+        self.assertIsNone(s6)
+        # B reaches 300s at t=550 -> escalates specifically for 0xMARKET_B!
+        s7, _ = decide([], stage="RUNNING", grace_since=gs2, now_mono=550.0, expired_markets=[mkt_b])
+        self.assertEqual(s7, "operational_fault:expired_market_unretired_sustained:0xMARKET_B")
+
+        # Case C: Normal rotation across 12 consecutive 5m rollovers (each expired 15s then retired) -> NEVER false-kills!
+        gs_rot = {}
+        t = 1000.0
+        for i in range(12):
+            m = dict(cid=f"0xROT_{i}", close_ns=i)
+            st, gs_rot = decide([], stage="RUNNING", grace_since=gs_rot, now_mono=t, expired_markets=[m])
+            self.assertIsNone(st)
+            st, gs_rot = decide([], stage="RUNNING", grace_since=gs_rot, now_mono=t + 15.0, expired_markets=[m])
+            self.assertIsNone(st)
+            st, gs_rot = decide([], stage="RUNNING", grace_since=gs_rot, now_mono=t + 20.0, expired_markets=[])
+            self.assertIsNone(st)
+            self.assertEqual(gs_rot, {})
+            t += 300.0
+
+        # Case D: Verify Runtime.health() emits expired_markets with cid & close_ns
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with Recorder(root / "raw") as rec:
+                rt = Runtime(rec, root, dict(reserve_bytes=30 * GiB), asyncio.Event())
+                past_ns = time.time_ns() - 5_000_000_000
+                future_ns = time.time_ns() + 600_000_000_000
+                rt.members = {
+                    "0xEXPIRED_1": dict(close_ns=past_ns, outcomes=["1", "2"]),
+                    "0xLIVE_1": dict(close_ns=future_ns, outcomes=["3", "4"]),
+                }
+                h = rt.health("running")
+                self.assertEqual(h["expired"], 1)
+                self.assertEqual(h["expired_markets"], [dict(cid="0xEXPIRED_1", close_ns=past_ns)])
+
+        # --- P1-2: Per-token scout recovery & per-endpoint REST JSON recovery ---
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with Recorder(root / "raw") as rec:
+                rt = Runtime(rec, root, dict(reserve_bytes=30 * GiB), asyncio.Event())
+
+                # 1. Multi-token scout: T1 & T2 fail; T1 recovers -> MUST NOT clear T2!
+                rt.alert("invalid scout book T1")
+                rt.alert("invalid scout book T2")
+                self.assertIn("invalid scout book T1", rt.active_errors)
+                self.assertIn("invalid scout book T2", rt.active_errors)
+                rt.clear_alert("invalid scout book T1")
+                self.assertNotIn("invalid scout book T1", rt.active_errors)
+                self.assertIn("invalid scout book T2", rt.active_errors)
+                # Raw history preserves BOTH alerts
+                self.assertIn("invalid scout book T1", rt.errors)
+                self.assertIn("invalid scout book T2", rt.errors)
+
+                # Verify monitor.check() classifies per-token scout alert as data_quality
+                (root / "derived").mkdir(exist_ok=True)
+                now = time.time_ns()
+                ok = dict(numerator=100, denominator=100, failed=0)
+                atomic(
+                    root / "l0.json",
+                    dict(
+                        utc_ns=now, session=rec.session, phase="running", failure=None,
+                        selected=8, planned_tokens=16, expired=0, expired_markets=[],
+                        queued=0, queued_bytes=0, alerts=sorted(rt.active_errors),
+                        stats=dict(received=10, committed=10, rejected=0),
+                    ),
+                )
+                atomic(
+                    root / "derived" / "l1.json",
+                    dict(
+                        utc_ns=now, session=rec.session, seq=10, planned_tokens=16,
+                        missing_snapshots=0, pending_snapshots=0, polluted=0, resync=[],
+                        strict_events=ok, quote_checks=ok,
+                        rest_checks=dict(numerator=10, denominator=10, failed=0),
+                        grades={}, backlog=dict(queued=0, queued_bytes=0),
+                    ),
+                )
+                rep = m2_monitor.check(root, now + 1000)
+                self.assertTrue(rep["engineering_live_ok"], rep)
+                self.assertIn("invalid scout book T2", rep["data_quality_alerts"])
+                self.assertFalse(rep["STRICT_RESEARCH_READY"])
+
+                # 2. Multi-endpoint REST JSON on SAME host: /markets/keyset fails, /events/keyset succeeds -> MUST NOT clear /markets/keyset!
+                url_a = "https://gamma-api.polymarket.com/markets/keyset?slug=btc-updown-5m"
+                url_b = "https://gamma-api.polymarket.com/events/keyset?closed=false&limit=2"
+
+                def _fake_rest(_rec, url, **_kw):
+                    if "/markets/keyset" in url:
+                        return dict(ok=True, status=200, body=b"{bad json", observed_ns=time.time_ns())
+                    return dict(ok=True, status=200, body=b'{"events":[]}', observed_ns=time.time_ns())
+
+                with patch("m2.service.capture_rest_once", side_effect=_fake_rest):
+                    res_a = asyncio.run(rt.get(url_a))
+                    self.assertIsNone(res_a)
+                    self.assertIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.active_errors)
+
+                    # Another endpoint on the SAME host succeeds -> MUST NOT clear /markets/keyset!
+                    res_b = asyncio.run(rt.get(url_b))
+                    self.assertIsNotNone(res_b)
+                    self.assertIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.active_errors)
+
+                # Only when /markets/keyset itself returns valid JSON is its alert cleared
+                with patch(
+                    "m2.service.capture_rest_once",
+                    return_value=dict(ok=True, status=200, body=b'{"markets":[]}', observed_ns=time.time_ns()),
+                ):
+                    res_a2 = asyncio.run(rt.get(url_a))
+                    self.assertIsNotNone(res_a2)
+                    self.assertNotIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.active_errors)
+                    self.assertIn("invalid REST JSON gamma-api.polymarket.com/markets/keyset", rt.errors)
 
 
 if __name__ == "__main__":

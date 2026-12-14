@@ -69,7 +69,7 @@ GRACE_ALERT_SECONDS = {
 GRACE_ALERT_PREFIX_SECONDS = {
     "invalid REST JSON ": 180.0,
 }
-EXPIRED_MARKET_ALERT = "expired market in last plan"
+EXPIRED_MARKET_PREFIX = "expired_market:"
 EXPIRED_MARKET_ESCALATION_SECONDS = 300.0
 L1_LAG_ALERT = "L1 lag"
 L1_LAG_GRACE_SECONDS = GRACE_ALERT_SECONDS[L1_LAG_ALERT]
@@ -91,6 +91,7 @@ def operational_stop_decision(
     grace_since,
     now_mono,
     data_quality_alerts=(),
+    expired_markets=(),
 ):
     """Return (stop_reason_or_None, new_grace_since_dict) for one health sample.
 
@@ -98,9 +99,11 @@ def operational_stop_decision(
     - Self-recovering transient operational alerts (GRACE_ALERT_SECONDS /
       GRACE_ALERT_PREFIX_SECONDS) must persist continuously for their configured
       window before stopping.
-    - 'expired market in last plan' is data-quality during normal rollovers,
-      but if it persists continuously for >= EXPIRED_MARKET_ESCALATION_SECONDS
-      (300s = one full 5m rotation cycle), escalate to operational_fault.
+    - Expired markets are tracked PER MARKET ID ('expired_market:<cid>'):
+      only if the SAME market ID remains unretired continuously for >= 300s
+      does it escalate to 'operational_fault:expired_market_unretired_sustained:<cid>'.
+      Retiring market A clears A's timer; a newly expired market B starts fresh
+      at now_mono and NEVER inherits A's timer.
     """
     present_grace = {}
     hard_faults = []
@@ -111,24 +114,29 @@ def operational_stop_decision(
         elif stage == "RUNNING" or al not in STARTUP_TRANSIENT_ALERTS:
             hard_faults.append(al)
 
-    if stage == "RUNNING" and EXPIRED_MARKET_ALERT in data_quality_alerts:
-        present_grace[EXPIRED_MARKET_ALERT] = grace_since.get(
-            EXPIRED_MARKET_ALERT, now_mono
-        )
+    if stage == "RUNNING":
+        for item in expired_markets or ():
+            cid = item.get("cid") if isinstance(item, dict) else str(item)
+            if not cid:
+                continue
+            key = EXPIRED_MARKET_PREFIX + str(cid)
+            present_grace[key] = grace_since.get(key, now_mono)
 
     if hard_faults:
         return "operational_fault:" + ",".join(hard_faults), present_grace
 
     for al, since in present_grace.items():
-        limit = (
-            EXPIRED_MARKET_ESCALATION_SECONDS
-            if al == EXPIRED_MARKET_ALERT
-            else _grace_limit_for_alert(al)
-        )
-        if limit is not None and now_mono - since >= limit:
-            if al == EXPIRED_MARKET_ALERT:
-                return "operational_fault:expired_market_unretired_sustained", present_grace
-            return "operational_fault:" + al, present_grace
+        if al.startswith(EXPIRED_MARKET_PREFIX):
+            if now_mono - since >= EXPIRED_MARKET_ESCALATION_SECONDS:
+                cid = al[len(EXPIRED_MARKET_PREFIX) :]
+                return (
+                    f"operational_fault:expired_market_unretired_sustained:{cid}",
+                    present_grace,
+                )
+        else:
+            limit = _grace_limit_for_alert(al)
+            if limit is not None and now_mono - since >= limit:
+                return "operational_fault:" + al, present_grace
     return None, present_grace
 
 
@@ -343,6 +351,7 @@ def supervise_trial(
                 # Operational faults stop immediately, except grace alerts
                 # which must persist continuously (see helper above).
                 dq_alerts = list(health.get("data_quality_alerts") or [])
+                expired_markets = list(l0_state.get("expired_markets") or [])
                 now_mono = time.monotonic()
                 prev_grace = grace_since
                 fault_stop, grace_since = operational_stop_decision(
@@ -351,6 +360,7 @@ def supervise_trial(
                     grace_since=grace_since,
                     now_mono=now_mono,
                     data_quality_alerts=dq_alerts,
+                    expired_markets=expired_markets,
                 )
                 for al, since in grace_since.items():
                     if al not in prev_grace:
