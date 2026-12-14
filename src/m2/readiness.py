@@ -243,7 +243,7 @@ def classify_alert(
             False,
             "Post-stop plan difference after L1 processed session exit and caught up to L0",
         )
-    if alert in QUALITY_ALERTS:
+    if alert in QUALITY_ALERTS or alert.startswith("invalid scout book "):
         return (
             "data_quality",
             False,

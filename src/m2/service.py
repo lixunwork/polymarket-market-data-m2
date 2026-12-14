@@ -107,8 +107,14 @@ class Runtime:
         except TimeoutError:
             pass
 
+    @staticmethod
+    def _rest_endpoint_key(url):
+        u = urlsplit(url)
+        return f"{u.hostname}{u.path or '/'}"
+
     async def get(self, url):
         host = urlsplit(url).hostname
+        endpoint = self._rest_endpoint_key(url)
         if self.stop.is_set() or host in self.blocked:
             return
         r = await asyncio.to_thread(
@@ -122,10 +128,10 @@ class Runtime:
             return
         try:
             parsed = json.loads(r["body"])
-            self.clear_alert("invalid REST JSON " + host)
+            self.clear_alert("invalid REST JSON " + endpoint)
             return parsed, r["observed_ns"]
         except ValueError:
-            self.alert("invalid REST JSON " + host)
+            self.alert("invalid REST JSON " + endpoint)
 
     async def supervise(self, spec, stop):
         shard = tuple(sorted((spec[2] or {}).get("assets_ids", [])))
@@ -420,6 +426,14 @@ class Runtime:
                 self.active_errors.remove(msg)
         self.watch = result["scouts"]
         self.scout.prune(self.watch)
+        # Clear scout book alerts for tokens no longer in the scout watchlist
+        # (historical alerts remain preserved in self.errors and m2_control).
+        watch_set = set(self.watch)
+        for msg in sorted(self.active_errors):
+            if msg.startswith("invalid scout book "):
+                tok = msg[len("invalid scout book ") :]
+                if tok not in watch_set:
+                    self.clear_alert(msg)
         self.fees = {t: f for t, f in self.fees.items() if t in self.tokens()}
         for k, spec in wanted.items():
             if k not in self.feeds and not self.stop.is_set():
@@ -566,9 +580,9 @@ class Runtime:
             if row and token in self.watch:
                 try:
                     self.scout.add(token, *row, self.fees.get(token, (None, None))[1])
-                    self.clear_alert("invalid scout book")
+                    self.clear_alert("invalid scout book " + token)
                 except (KeyError, TypeError, ValueError, ArithmeticError):
-                    self.alert("invalid scout book")
+                    self.alert("invalid scout book " + token)
             due[token] = time.monotonic() + (2 if token in self.watch else 6)
             await self.pause(0.12)
 
@@ -613,6 +627,12 @@ class Runtime:
                 self.clear_alert("queue >=80%")
         if phase == "stopping" and free < self.cfg["reserve_bytes"] + 128 * 1024**2:
             self.rec.fail("disk safety reserve")
+        now_ns = time.time_ns()
+        expired_markets = [
+            dict(cid=cid, close_ns=m["close_ns"])
+            for cid, m in sorted(self.members.items())
+            if m["close_ns"] <= now_ns
+        ]
         result = dict(
             resources(),
             phase=phase,
@@ -627,7 +647,8 @@ class Runtime:
             recent_alerts=self.errors,
             blocked=sorted(self.blocked),
             selected=len(self.members),
-            expired=sum(m["close_ns"] <= time.time_ns() for m in self.members.values()),
+            expired=len(expired_markets),
+            expired_markets=expired_markets,
             planned_tokens=sum(len(m["outcomes"]) for m in self.members.values()),
             failure=self.rec.failure,
             session=self.rec.session,
