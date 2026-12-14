@@ -416,6 +416,7 @@ class Runtime:
                         "discovery incomplete",
                         "core shard missing, retaining previous plan",
                         "incomplete discovery, no silent removal of existing group",
+                        "optional catalog paging incomplete, core plan retained",
                         "rotation gap: unconfirmed target before retiring expired IDs",
                     }
                 )
@@ -512,9 +513,14 @@ class Runtime:
                     not ok or result["missing_core"]
                 ):
                     self.record("incomplete_plan", result)
-                    self.alert(
-                        "incomplete discovery, no silent removal of existing group"
-                    )
+                    if result["missing_core"]:
+                        self.alert(
+                            "incomplete discovery, no silent removal of existing group"
+                        )
+                    else:
+                        self.alert(
+                            "optional catalog paging incomplete, core plan retained"
+                        )
                     await self.pause(self.discovery_delay(query, time.time()))
                     continue
                 await self.install_plan(result, now)

@@ -190,6 +190,10 @@ QUALITY_ALERTS = frozenset(
         # Non-core scout probe parse error does not affect core-16 recording
         # integrity; keep visible in raw & data_quality alerts.
         "invalid scout book",
+        # Optional non-core catalog paging truncated while core-16 discovery
+        # succeeded; existing plan is retained safely. Keep visible in raw &
+        # data_quality alerts without killing core-16 engineering capture.
+        "optional catalog paging incomplete, core plan retained",
     }
 )
 

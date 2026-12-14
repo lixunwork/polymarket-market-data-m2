@@ -1902,6 +1902,16 @@ class Phase11(unittest.TestCase):
             self.assertEqual(cfg["trial_duration_seconds"], 21600, cfg_name)
             self.assertGreaterEqual(cfg["queue_records"], 65536, cfg_name)
 
+        # Verify optional catalog paging alert is data_quality (never kills core-16 engineering trial)
+        from m2.readiness import classify_alert
+        cat, aff_eng, aff_strict, _ = classify_alert(
+            "optional catalog paging incomplete, core plan retained",
+            l0_phase="running",
+        )
+        self.assertEqual(cat, "data_quality")
+        self.assertFalse(aff_eng)
+        self.assertTrue(aff_strict)
+
 
 if __name__ == "__main__":
     unittest.main()
